@@ -1,0 +1,103 @@
+/* Landing-only redesign based on the owner’s mobile mockup. */
+@font-face {
+  font-family: "BPP Owner Script";
+  src: url("/assets/fonts/bpp-money/dancing-script-latin-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+#screen-readiness-landing .rl-landing-content { --bpp-story-gap:27px; --bpp-story-width:710px; }
+#screen-readiness-landing .bpp-landing-refresh { padding-bottom:0!important; }
+#screen-readiness-landing .bpp-refresh-grid { width:100%; }
+#screen-readiness-landing .bpp-refresh-grid .bpp-refresh-lead { display:block!important; max-width:none!important; padding:4px 0 0!important; text-align:left; }
+#screen-readiness-landing .bpp-refresh-area { font:650 13px/1.45 var(--body); color:#4d5a6e; text-transform:uppercase; letter-spacing:.065em; margin:0 0 12px; }
+#screen-readiness-landing .bpp-refresh-grid h1 { font-size:clamp(29px,7.7vw,38px)!important; line-height:1.09!important; margin:0; }
+#screen-readiness-landing .bpp-refresh-summary { font:400 16px/1.55 var(--body); color:#303c4c; margin-top:12px; }
+#screen-readiness-landing .bpp-refresh-rating { display:flex; align-items:center; justify-content:flex-start; gap:8px; margin:17px 0 0; color:#26364d; font:550 13px/1.4 var(--body); }
+#screen-readiness-landing .bpp-refresh-rating img { width:16px; height:16px; flex:none; }
+#screen-readiness-landing .bpp-refresh-lead .rl-hero-action { width:100%!important; max-width:none!important; margin:0!important; padding:0!important; }
+#screen-readiness-landing .bpp-refresh-lead .rl-hero-action>.rl-cta { width:100%!important; max-width:none!important; margin:25px 0 0!important; min-height:56px!important; gap:10px; }
+#screen-readiness-landing .bpp-refresh-note { font:400 14px/1.5 var(--body); color:#4d5a6e; margin:13px 0 0; text-align:center; }
+#screen-readiness-landing .rl-landing-content>.bpp-local-story { display:block; min-width:0; margin-top:var(--bpp-story-gap)!important; margin-bottom:0!important; padding:0!important; overflow:hidden; background:var(--bpp-header-gradient,#0b1f3b)!important; }
+#screen-readiness-landing .bpp-refresh-photo { position:relative; isolation:isolate; margin:0; width:100%; overflow:hidden; }
+#screen-readiness-landing .bpp-refresh-photo img { display:block; width:100%; height:auto; aspect-ratio:1.64; object-fit:cover; object-position:center 78%; --bpp-story-photo-fade:linear-gradient(to bottom,#000 calc(100% - clamp(58px,19%,110px)),transparent 100%); -webkit-mask-image:var(--bpp-story-photo-fade); mask-image:var(--bpp-story-photo-fade); }
+#screen-readiness-landing .bpp-story-details { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "estimate" "reviews"; gap:22px; padding:13px clamp(14px,4.2vw,28px) 24px; }
+#screen-readiness-landing .bpp-local-story-intro { grid-area:intro; min-width:0; }
+#screen-readiness-landing .bpp-story-action { grid-area:estimate; min-width:0; }
+#screen-readiness-landing .bpp-story-action>.rl-cta { color:var(--navy)!important; width:100%!important; max-width:none!important; min-height:56px!important; margin:0!important; gap:10px; }
+#screen-readiness-landing .bpp-story-action>.rl-cta:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+#screen-readiness-landing .bpp-local-story .rl-people-grid { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:20px; width:100%; padding:0!important; }
+#screen-readiness-landing .bpp-local-story .rl-owner { display:grid!important; grid-template-columns:clamp(58px,19vw,116px) minmax(0,1fr); align-items:center; gap:clamp(10px,3vw,18px); text-align:left; }
+#screen-readiness-landing .bpp-local-story .rl-owner img { width:100%!important; height:auto!important; aspect-ratio:.74; object-fit:cover; object-position:50% 44%; border-radius:12px; }
+#screen-readiness-landing .bpp-local-story .rl-owner .rl-owner-label { color:#ffbc22; font:650 clamp(10px,2.55vw,13px)/1.35 var(--body); text-transform:uppercase; letter-spacing:.05em; }
+#screen-readiness-landing .bpp-local-story .rl-owner h2 { font-family:"BPP Owner Script",cursive!important; font-size:clamp(28px,7.6vw,46px)!important; line-height:1.05!important; font-weight:700!important; margin:6px 0 5px!important; color:#fff!important; }
+#screen-readiness-landing .bpp-local-story .rl-owner h2+p { font:400 clamp(11px,3vw,16px)/1.35 var(--body); color:#dce6f4; }
+#screen-readiness-landing .rl-landing-content>.rl-homeowner-proof { margin-top:26px!important; padding-top:0!important; }
+@media(min-width:850px){
+ body.guided-walk.readiness-landing-active #mainPage.page[data-screen-label] { max-width:1056px!important; }
+ #screen-readiness-landing .bpp-landing-refresh,#screen-readiness-landing .bpp-local-story,#screen-readiness-landing .rl-homeowner-proof { width:100%; max-width:var(--bpp-story-width)!important; margin-inline:auto!important; }
+ #screen-readiness-landing .bpp-refresh-grid h1 { font-size:clamp(42px,3.8vw,54px)!important; max-width:700px!important; }
+ #screen-readiness-landing .bpp-refresh-summary { font-size:19px; max-width:600px; }
+ #screen-readiness-landing .bpp-refresh-rating { font-size:15px; }
+ #screen-readiness-landing .bpp-refresh-note { font-size:16px; }
+ #screen-readiness-landing .bpp-story-details { padding:18px 28px 28px; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); grid-template-areas:"intro reviews" "estimate reviews"; gap:22px 24px; }
+ #screen-readiness-landing .bpp-local-story .bpp-story-details .bpp-local-proof { padding:0 0 0 10px; }
+}
+
+
+/* Spotlight local homeowner proof, using the same identity palette as the Quote Walk. */
+#screen-readiness-landing .bpp-local-story .bpp-local-proof { grid-area:reviews; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:center; gap:10px; min-width:0; color:#fff; text-align:center; padding:2px 0 0; }
+#screen-readiness-landing .bpp-local-proof .bpp-local-proof-kicker { font:650 12px/1.4 var(--body); letter-spacing:.07em; text-transform:uppercase; color:#dce6f4; }
+#screen-readiness-landing .bpp-local-proof h2 { color:#fff!important; font-family:var(--head)!important; }
+#screen-readiness-landing .bpp-local-proof h2 span { display:block; }
+#screen-readiness-landing .bpp-local-proof-count { font-size:clamp(58px,12vw,78px); line-height:.96; letter-spacing:-.015em; }
+#screen-readiness-landing .bpp-local-proof-label { font-size:clamp(21px,5vw,26px); line-height:1.15; margin-top:5px; }
+#screen-readiness-landing .bpp-local-proof .bpp-local-proof-score { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 10px; font:600 14px/1.4 var(--body); color:#fff; }
+#screen-readiness-landing .bpp-local-proof-stars { color:#ffba00; font-size:18px; letter-spacing:2px; line-height:1; }
+#screen-readiness-landing .bpp-local-proof .bpp-local-proof-link { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:6px 9px; color:#fff; font:550 14px/1.35 var(--body); text-underline-offset:4px; }
+#screen-readiness-landing .bpp-local-proof-link:focus-visible { outline-color:#ffba00; }
+#screen-readiness-landing .bpp-local-proof-link img { width:24px; height:24px; box-sizing:border-box; border-radius:50%; background:#fff; padding:4px; flex:none; }
+#screen-readiness-landing .rl-homeowner-proof>.bpp-local-proof-context { margin:0 auto; text-align:center; max-width:440px; }
+
+/* Dedicated Estimate presentation. Prices and scope come from the existing server. */
+[data-guided-flow] .bpp-estimate-card { border-radius:18px; padding:clamp(17px,5vw,30px); background:#10243e; color:#fff; text-align:left; overflow-wrap:anywhere; }
+[data-guided-flow] .bpp-estimate-card h2 { font:700 clamp(25px,6vw,36px)/1.12 var(--head,Outfit,sans-serif); color:#fff; margin:0 0 10px; }
+[data-guided-flow] .bpp-estimate-card p { color:#dce6f4; line-height:1.5; margin:0; }
+[data-guided-flow] .bpp-price-card { background:linear-gradient(145deg,#173655 0%,#10243e 48%,#0b1f3b 100%); }
+[data-guided-flow] .bpp-price-card h2 { font-size:clamp(19px,4.8vw,26px); margin-bottom:6px; }
+[data-guided-flow] .bpp-price-card .bpp-price { font:750 clamp(34px,8.9vw,66px)/1.05 var(--head,Outfit,sans-serif); letter-spacing:-.025em; color:#ffba00; margin:0 0 6px; }
+[data-guided-flow] .bpp-price-card .bpp-price-basis { font-size:clamp(14px,3.7vw,16px); }
+[data-guided-flow] .bpp-package { margin:13px 0 10px; padding:11px 12px; border-radius:11px; background:rgba(255,255,255,.075); }
+[data-guided-flow] .bpp-package p { font-size:clamp(13px,3.55vw,16px); color:#fff; }
+[data-guided-flow] .bpp-package .bpp-package-label { margin-bottom:3px; font-weight:700; }
+[data-guided-flow] .bpp-price-card .bpp-price-assurance { font-size:clamp(13px,3.5vw,15px); }
+[data-guided-flow] .bpp-estimate-actions { display:grid; gap:9px; margin-top:16px; }
+[data-guided-flow] .bpp-estimate-actions .cta { min-height:52px; margin:0; padding-inline:12px; }
+[data-guided-flow] .bpp-estimate-actions .qw-secondary-action { min-height:44px; }
+
+/* Navigating focuses the new heading for assistive technology, not as a tab stop.
+   Only those passive targets lose the box; links, buttons and inputs keep focus styling. */
+body.guided-walk :is(#screen-readiness-landing,[data-budget-estimate-flow])
+  :is(h1,h2,h3,[role="status"],[role="alert"])[tabindex="-1"]:focus:not([data-bpp-program-focus]):not(:focus-visible) {
+  outline: none !important;
+}
+
+/* The budget exit is a useful alternative, not another step toward a quote. */
+[data-budget-estimate-flow] .bpp-budget-exit-intro { background:linear-gradient(145deg,#173655,#10243e 55%,#0b1f3b); }
+[data-budget-estimate-flow] .bpp-budget-guide { margin-top:14px; padding:clamp(16px,4vw,24px); border:1px solid #e3e8ee; border-radius:18px; background:#f7f9fc; }
+[data-budget-estimate-flow] .bpp-budget-guide h3 { margin:0; color:#0b1f3b; font:700 clamp(19px,4.6vw,24px)/1.16 Outfit,sans-serif; }
+[data-budget-estimate-flow] .bpp-budget-guide ul { margin:11px 0 15px; padding-left:1.15em; color:#34465b; font:500 14px/1.5 Inter,system-ui,sans-serif; }
+[data-budget-estimate-flow] .bpp-budget-guide li+li { margin-top:5px; }
+[data-budget-estimate-flow] .bpp-budget-guide li::marker { color:#785400; }
+[data-budget-estimate-flow] .bpp-budget-guide-link { display:flex; justify-content:center; align-items:center; gap:7px; width:100%; min-height:48px; margin:0; padding:10px 12px; text-align:center; text-decoration:none; color:#0b1f3b!important; }
+[data-budget-estimate-flow] .bpp-budget-guide-note { margin:8px 0 0; color:#4d5a6e; text-align:center; font:400 12px/1.5 Inter,system-ui,sans-serif; }
+[data-budget-estimate-flow] .bpp-budget-return { display:block; min-height:44px; margin:10px auto 0; }
+
+/* Reuse the original hero nudge for homepage actions, not footer or review links. */
+#screen-readiness-landing .bpp-local-proof-link .bpp-home-action-arrow { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#screen-readiness-landing :is(.rl-cta,.bpp-local-proof-link) .bpp-home-action-arrow { animation:rl-hero-arrow-nudge 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion:reduce) {
+  #screen-readiness-landing :is(.rl-cta,.bpp-local-proof-link) .bpp-home-action-arrow { animation:none; transform:none; }
+}
+
+[data-budget-status]:empty { display:none; }
+[data-budget-estimate-flow] :is([data-budget-content],[data-budget-actions],[data-budget-retry])[hidden] { display:none!important; }

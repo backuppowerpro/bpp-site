@@ -68,6 +68,50 @@
   }
   var instance = crypto.randomUUID();
   var screens = ['connection', 'location', 'distance', 'contact'];
+  var budgetScreens = ['budget-estimate', 'budget-exit'];
+  function isBudgetScreen(screen) { return budgetScreens.indexOf(screen) !== -1; }
+  function budgetEnabled() {
+    return flow.hasAttribute('data-budget-estimate-flow') && !state.token && !state.protectedEntry && !state.editing && !state.pending && !contactFirstAnonymous();
+  }
+  var budgetSnapshot = null;
+  var budgetRequest = 0;
+  var budgetForContact = null;
+  function loadBudgetEstimate(focusIntent) {
+    var screen = flow.querySelector('[data-screen="budget-estimate"]');
+    var status = screen.querySelector('[data-budget-status]');
+    var card = screen.querySelector('[data-budget-content]');
+    var actions = screen.querySelector('[data-budget-actions]');
+    var retry = screen.querySelector('[data-budget-retry]');
+    var key = JSON.stringify(draft());
+    var request = ++budgetRequest;
+    var cached = budgetSnapshot && budgetSnapshot.key === key ? budgetSnapshot.snapshot : null;
+    budgetSnapshot = null;
+    card.hidden = true;
+    actions.hidden = true;
+    retry.hidden = true;
+    status.textContent = 'Preparing your estimate…';
+    focusTarget(status, { preventScroll: true }, focusIntent);
+    Promise.resolve().then(function () { return cached || WALK.previewRange(JSON.parse(key)); }).then(function (snapshot) {
+      if (request !== budgetRequest || state.screen !== 'budget-estimate' || key !== JSON.stringify(draft())) return;
+      var basis = String(snapshot && snapshot.pricing_basis || '').replace(/A$/, '');
+      if (!BPPGuidedEstimate.usable(snapshot) || !/^[a-f0-9]{64}$/.test(snapshot.preview_hash || '') || !/^(30|50)$/.test(basis)) throw new Error('invalid_estimate');
+      var format = function (cents) { return new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',minimumFractionDigits:cents % 100 ? 2 : 0}).format(cents / 100); };
+      var from = snapshot.pricing_context.estimate_kind === 'starting_at';
+      var range = !from && snapshot.high_cents !== snapshot.low_cents;
+      var distance = { about_5: 'about 5 ft', '5_10': '5–10 ft', '10_20': '10–20 ft', '20_40': '20–40 ft', over_40: 'over 40 ft' }[state.distance];
+      card.querySelector('[data-budget-estimate-price]').textContent = (from ? 'From ' : '') + format(snapshot.low_cents) + (range ? '–' + format(snapshot.high_cents) : '');
+      card.querySelector('[data-budget-estimate-basis]').textContent = 'Based on a ' + basis + '-amp connection and ' + distance + ' of installed wiring.';
+      actions.querySelector('[data-budget-accept]').textContent = range ? 'Yes, this range fits my budget' : 'Yes, this estimate fits my budget';
+      budgetSnapshot = { key: key, snapshot: snapshot };
+      status.textContent = ''; card.hidden = false; actions.hidden = false;
+      focusTarget(card.querySelector('h2'), { preventScroll: true }, focusIntent);
+    }).catch(function () {
+      if (request !== budgetRequest || state.screen !== 'budget-estimate') return;
+      status.textContent = 'Your estimate could not load. Your setup answers are still here.';
+      retry.hidden = false;
+      focusTarget(status, { preventScroll: true }, focusIntent);
+    });
+  }
   var state = { protectedEntry: Boolean(window.__BPP_CAPABILITY_ENTRY), screen: 'connection', outlets: [], room: '', distance: null, token: WALK.token(), view: null, verified: false, pending: '', pendingNotSent: false, pendingUnknown: false, pendingConflict: false, busy: false, editing: false };
   // A separately reviewed static bridge release changes only new anonymous
   // admission. Protected requests and frozen possibly-successful retries retain
@@ -313,7 +357,7 @@
       fields[key === 'addr' ? 'address' : key] = input ? input.value : '';
     });
     var saved = { schema: CONTRACT, updatedAt: unsentUpdatedAt, outlets: state.outlets.slice(), room: state.room, distance: state.distance,
-      screen: landing && state.screen === 'landing' ? 'landing' : state.screen === 'help' ? 'help' : screens.indexOf(state.screen) !== -1 ? state.screen : 'contact',
+      screen: landing && state.screen === 'landing' ? 'landing' : state.screen === 'help' ? 'help' : isBudgetScreen(state.screen) || screens.indexOf(state.screen) !== -1 ? state.screen : 'contact',
       helpKind: helpKind, helpOrigin: helpOrigin, contact: fields, acceptedRange: acceptedInitialRange || restoredRangeIntent };
     try {
       // No image bytes, capability, tracking ID, URL, consent or request body enter this draft.
@@ -337,7 +381,7 @@
           || !Array.isArray(saved.outlets) || saved.outlets.length > 2 || new Set(saved.outlets).size !== saved.outlets.length || saved.outlets.some(function (value) { return value !== '30' && value !== '50'; })
           || typeof saved.room !== 'string' || saved.room !== '' && Object.values(ROOMS).indexOf(saved.room) === -1
           || saved.distance !== null && Object.values(BANDS).indexOf(saved.distance) === -1
-          || screens.concat(landing ? ['help', 'landing'] : ['help']).indexOf(saved.screen) === -1 || !details
+          || screens.concat(budgetEnabled() ? budgetScreens : [], landing ? ['help', 'landing'] : ['help']).indexOf(saved.screen) === -1 || !details
           || ['name', 'phone', 'email', 'address'].some(function (key) { return typeof details[key] !== 'string' || details[key].length > (key === 'address' ? 2048 : 256); })
           || typeof saved.acceptedRange !== 'string' || saved.acceptedRange !== '' && !/^[a-f0-9]{64}:[0-9a-f-]{36}:[0-9]+$/.test(saved.acceptedRange)
           || ['outlet', 'mismatch', 'no-generator', 'panel', 'distance'].indexOf(saved.helpKind) === -1 || screens.indexOf(saved.helpOrigin) === -1) {
@@ -427,6 +471,7 @@
       if (detailsSetupOriginal === JSON.stringify(draft())) { detailsSetupEditing = false; detailsSetupVersion = null; state.editing = false; }
       else screen = 'distance'; // History never silently discards or commits edited setup answers.
     }
+    if (isBudgetScreen(screen) && (!budgetEnabled() || !eligible())) screen = budgetEnabled() ? 'distance' : 'contact';
     if (contactFirstAnonymous() && screens.indexOf(screen) !== -1) screen = 'contact';
     else if (screens.indexOf(screen) !== -1 && !state.editing && !state.token) {
       if (screens.indexOf(screen) > 0 && !state.outlets.length) screen = 'connection';
@@ -442,9 +487,10 @@
     document.body.dataset.activeScreen = screen;
     document.getElementById('mainPage').dataset.screenLabel = screen === 'connection' || contactFirstAnonymous() ? 'Landing page (interactive, mobile)' : 'Quote walk: guided details';
     progress.hidden = contactFirstAnonymous() || (screen === 'connection' && (!landing || state.token || state.protectedEntry)) || screen === 'recovery' || screen === 'help';
-    flow.querySelector('[data-guided-position]').textContent = { connection: 'Outlets', location: 'Panel', distance: 'Distance', contact: inlineEstimate ? 'Your estimate' : state.token ? 'Details' : 'Your estimate' }[screen] || '';
+    flow.querySelector('[data-guided-position]').textContent = { connection: 'Outlets', location: 'Panel', distance: 'Distance', 'budget-estimate': 'Estimate', 'budget-exit': 'Next steps', contact: inlineEstimate ? 'Your estimate' : state.token ? 'Details' : 'Your estimate' }[screen] || '';
     refreshChoices(); refreshSaves();
     updateDraftNote();
+    if (screen === 'budget-estimate') loadBudgetEstimate(options.focusIntent || (window.BPPPointerFocus && BPPPointerFocus.capture()));
     if (screen === 'contact' && inlineEstimate && inlineEditing) { activeScreen.setAttribute('aria-label', 'Your estimate and contact details'); contact(); refreshInitialGate(); }
     else if (screen === 'contact') { activeScreen.removeAttribute('aria-labelledby'); activeScreen.setAttribute('aria-label', state.token ? 'Your contact details' : 'Your estimate and panel photo'); contact(); refreshInitialGate(); if (!state.token && !contactFirstAnonymous()) loadEstimate(false, options.focusIntent); }
     flow.querySelector('[data-terminal-edit-cancel]').hidden = !(inlineEstimate && inlineEditing && screen === 'contact');
@@ -456,7 +502,7 @@
     }
     if (!options.noFocus) {
       var heading = activeScreen.querySelector('h1, h2');
-      if (heading) focusTarget(heading, { preventScroll: true }, options.focusIntent);
+      if (heading && screen !== 'budget-estimate') focusTarget(heading, { preventScroll: true }, options.focusIntent);
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
     WALK.ph('walk_v2_screen_view', { screen: screen === 'contact' && !state.token && !contactFirstAnonymous() ? 'guided_estimate_contact' : 'guided_' + screen });
@@ -478,7 +524,8 @@
     mountedContact.refresh();
     if (window.BPPQuoteWalkEstimateLoading) BPPQuoteWalkEstimateLoading.show('estimate', focusIntent);
     try {
-      var snapshot = await WALK.previewRange(JSON.parse(selected));
+      var accepted = budgetForContact; budgetForContact = null;
+      var snapshot = !force && accepted && accepted.key === selected ? accepted.snapshot : await WALK.previewRange(JSON.parse(selected));
       if (request !== previewRequest || selected !== JSON.stringify(draft())) return;
       if (!BPPGuidedEstimate.usable(snapshot) || !/^[a-f0-9]{64}$/.test(snapshot.preview_hash || '')) throw new Error('invalid_estimate');
       estimatePreview = snapshot;
@@ -1216,20 +1263,34 @@
   flow.addEventListener('click', function (event) {
     var button = event.target.closest('button');
     if (!button || button.disabled || button.closest('[hidden]') || state.busy || state.pending) return;
-    if (button.hasAttribute('data-connection')) {
+    if (budgetEnabled() && button.hasAttribute('data-budget-retry') && state.screen === 'budget-estimate') {
+      loadBudgetEstimate(window.BPPPointerFocus && BPPPointerFocus.capture());
+    } else if (budgetEnabled() && button.hasAttribute('data-budget-accept') && state.screen === 'budget-estimate') {
+      if (!budgetSnapshot || budgetSnapshot.key !== JSON.stringify(draft())) return;
+      budgetForContact = budgetSnapshot;
+      show('contact');
+    } else if (budgetEnabled() && button.hasAttribute('data-budget-decline') && state.screen === 'budget-estimate') {
+      show('budget-exit');
+    } else if (budgetEnabled() && button.hasAttribute('data-budget-return') && state.screen === 'budget-exit') {
+      show('budget-estimate');
+    } else if (button.hasAttribute('data-connection')) {
+      budgetSnapshot = null; budgetForContact = null;
       var amp = button.dataset.connection;
       state.outlets = state.outlets.indexOf(amp) === -1 ? state.outlets.concat(amp).sort() : state.outlets.filter(function (value) { return value !== amp; });
       refreshChoices();
     } else if (button.hasAttribute('data-room')) {
+      budgetSnapshot = null; budgetForContact = null;
       state.room = ROOMS[button.dataset.room];
       refreshChoices();
       if (state.room === 'not_sure') help('panel', button);
     } else if (button.hasAttribute('data-dist')) {
+      budgetSnapshot = null; budgetForContact = null;
       state.distance = BANDS[button.dataset.dist];
       refreshChoices();
       if (!state.distance) help('distance', button);
     } else if (button.hasAttribute('data-guided-next')) {
       if (state.screen === 'distance' && state.editing) saveAnswers();
+      else if (state.screen === 'distance' && budgetEnabled()) show('budget-estimate');
       else show(screens[screens.indexOf(state.screen) + 1]);
     } else if (button.hasAttribute('data-help')) {
       if (state.editing && ['mismatch', 'no-generator'].indexOf(button.dataset.help) !== -1) state.outlets = [];
@@ -1243,6 +1304,8 @@
         detailsSetupOriginal = JSON.stringify(draft());
         detailsSetupVersion = state.view && (state.view.quote_walk_v2 || {}).version;
       }
+      if (budgetEnabled() && (state.screen === 'contact' || state.screen === 'budget-exit')) { show('budget-estimate'); return; }
+      if (budgetEnabled() && state.screen === 'budget-estimate') { show('distance'); return; }
       var index = screens.indexOf(state.screen);
       if (index > 0) show(screens[index - 1]);
       else if (state.token) WALK.routeFromState(state.token, state.view);
@@ -1308,7 +1371,7 @@
         && screens.indexOf(event.state.helpOrigin) !== -1) {
       help(event.state.helpKind, null, { origin: event.state.helpOrigin, noHistory: true });
     }
-    else if (event.state && event.state.qwg === instance && screens.indexOf(event.state.screen) !== -1) show(event.state.screen, { noHistory: true });
+    else if (event.state && event.state.qwg === instance && (screens.indexOf(event.state.screen) !== -1 || (budgetEnabled() && isBudgetScreen(event.state.screen)))) show(event.state.screen, { noHistory: true });
     else if (!state.token) show(landing && !state.protectedEntry ? 'landing' : 'connection', { noHistory: true });
   });
   window.addEventListener('pageshow', function (event) {
