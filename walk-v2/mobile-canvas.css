@@ -2006,3 +2006,17 @@ body.qw-template-document .page > .foot {
     transform: none !important;
   }
 }
+
+/* Navigation still focuses the heading or status for assistive technology.
+   Use a text cue rather than a surrounding box for non-pointer moves.
+   Real controls keep their existing focus rings. */
+body
+  :is(h1,h2,h3,h4,h5,h6,[role="status"],[role="alert"])[tabindex="-1"]:not(:is(a,button,input,select,textarea,summary,[role="button"],[role="link"],[contenteditable])):focus {
+  outline: none !important;
+}
+body
+  :is(h1,h2,h3,h4,h5,h6,[role="status"],[role="alert"])[tabindex="-1"]:not(:is(a,button,input,select,textarea,summary,[role="button"],[role="link"],[contenteditable])):not([data-bpp-pointer-focus]):is(:focus-visible,[data-bpp-program-focus]):focus {
+  text-decoration-line: underline;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .16em;
+}

@@ -74,12 +74,9 @@
 [data-guided-flow] .bpp-estimate-actions .cta { min-height:52px; margin:0; padding-inline:12px; }
 [data-guided-flow] .bpp-estimate-actions .qw-secondary-action { min-height:44px; }
 
-/* Navigating focuses the new heading for assistive technology, not as a tab stop.
-   Only those passive targets lose the box; links, buttons and inputs keep focus styling. */
-body.guided-walk :is(#screen-readiness-landing,[data-budget-estimate-flow])
-  :is(h1,h2,h3,[role="status"],[role="alert"])[tabindex="-1"]:focus:not([data-bpp-program-focus]):not(:focus-visible) {
-  outline: none !important;
-}
+/* The walk's nested header retains its 20px inset on small screens.
+   Match it on the homepage, with the same logo height and vertical center. */
+#screen-readiness-landing .rl-site-header { padding-inline:20px!important; }
 
 /* The budget exit is a useful alternative, not another step toward a quote. */
 [data-budget-estimate-flow] .bpp-budget-exit-intro { background:linear-gradient(145deg,#173655,#10243e 55%,#0b1f3b); }
