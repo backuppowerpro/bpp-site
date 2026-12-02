@@ -430,6 +430,26 @@
       button.textContent = state.editing && screen === 'distance' ? 'Save setup answers' : 'Continue';
     });
   }
+  // Reveal the button on touch screens without changing focus or advancing.
+  function revealContinue(event, choice) {
+    var phone = '(max-width: 767px) and (pointer: coarse)';
+    if (!event.detail || !window.matchMedia(phone).matches) return;
+    var screen = choice.closest('[data-screen]');
+    var next = screen && screen.querySelector('[data-guided-next]');
+    if (!next || next.disabled) return;
+    window.requestAnimationFrame(function () {
+      if (screen.hidden || next.disabled || !window.matchMedia(phone).matches) return;
+      var viewport = window.visualViewport;
+      if (viewport && viewport.scale > 1.01) return;
+      var edge = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+      var clipped = next.getBoundingClientRect().bottom - edge;
+      if (clipped <= 1) return;
+      window.scrollBy({
+        top: Math.ceil(clipped) + 12,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      });
+    });
+  }
   function eligible() { return contactFirstAnonymous() || state.outlets.length > 0 && Boolean(state.room && state.room !== 'not_sure' && state.distance); }
   function draft() {
     var multi = state.room === 'more_than_one_panel';
@@ -1280,14 +1300,20 @@
       refreshChoices();
     } else if (button.hasAttribute('data-room')) {
       budgetSnapshot = null; budgetForContact = null;
-      state.room = ROOMS[button.dataset.room];
+      var nextRoom = ROOMS[button.dataset.room];
+      var roomChanged = state.room !== nextRoom;
+      state.room = nextRoom;
       refreshChoices();
       if (state.room === 'not_sure') help('panel', button);
+      else if (roomChanged) revealContinue(event, button);
     } else if (button.hasAttribute('data-dist')) {
       budgetSnapshot = null; budgetForContact = null;
-      state.distance = BANDS[button.dataset.dist];
+      var nextDistance = BANDS[button.dataset.dist];
+      var distanceChanged = state.distance !== nextDistance;
+      state.distance = nextDistance;
       refreshChoices();
       if (!state.distance) help('distance', button);
+      else if (distanceChanged && !state.editing) revealContinue(event, button);
     } else if (button.hasAttribute('data-guided-next')) {
       if (state.screen === 'distance' && state.editing) saveAnswers();
       else if (state.screen === 'distance' && budgetEnabled()) show('budget-estimate');
