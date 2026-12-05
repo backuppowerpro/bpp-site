@@ -104,11 +104,13 @@
       actions.querySelector('[data-budget-accept]').textContent = range ? 'Yes, this range fits my budget' : 'Yes, this estimate fits my budget';
       budgetSnapshot = { key: key, snapshot: snapshot };
       status.textContent = ''; card.hidden = false; actions.hidden = false;
+      WALK.ph('walk_v2_funnel_estimate_view', { estimate_type: from ? 'starting_at' : range ? 'range' : 'fixed' });
       focusTarget(card.querySelector('h2'), { preventScroll: true }, focusIntent);
     }).catch(function () {
       if (request !== budgetRequest || state.screen !== 'budget-estimate') return;
       status.textContent = 'Your estimate could not load. Your setup answers are still here.';
       retry.hidden = false;
+      WALK.ph('walk_v2_funnel_estimate_error');
       focusTarget(status, { preventScroll: true }, focusIntent);
     });
   }
@@ -1028,6 +1030,7 @@
               || acceptance.preview_hash !== original.estimatePreviewHash || !acceptance.snapshot_id
               || acceptance.accepted_range_snapshot_id !== acceptance.snapshot_id
               || acceptance.handoff_recorded !== true) throw new Error('acceptance_not_confirmed');
+          WALK.ph('walk_v2_funnel_request_confirmed');
           if (original.powerGuideChoice && window.BPPPowerGuideChoice) BPPPowerGuideChoice.bindReceipt(original.intakeNonce, acceptance.acceptance_id);
           // Tracking follows the validated acceptance and cannot block next steps.
           try {
@@ -1287,9 +1290,12 @@
       loadBudgetEstimate(window.BPPPointerFocus && BPPPointerFocus.capture());
     } else if (budgetEnabled() && button.hasAttribute('data-budget-accept') && state.screen === 'budget-estimate') {
       if (!budgetSnapshot || budgetSnapshot.key !== JSON.stringify(draft())) return;
+      WALK.ph('walk_v2_funnel_budget_tap', { decision: 'fits' });
       budgetForContact = budgetSnapshot;
       show('contact');
     } else if (budgetEnabled() && button.hasAttribute('data-budget-decline') && state.screen === 'budget-estimate') {
+      if (!budgetSnapshot || budgetSnapshot.key !== JSON.stringify(draft())) return;
+      WALK.ph('walk_v2_funnel_budget_tap', { decision: 'outside_budget' });
       show('budget-exit');
     } else if (budgetEnabled() && button.hasAttribute('data-budget-return') && state.screen === 'budget-exit') {
       show('budget-estimate');
@@ -1297,12 +1303,14 @@
       budgetSnapshot = null; budgetForContact = null;
       var amp = button.dataset.connection;
       state.outlets = state.outlets.indexOf(amp) === -1 ? state.outlets.concat(amp).sort() : state.outlets.filter(function (value) { return value !== amp; });
+      WALK.ph('walk_v2_funnel_choice_tap', { choice_key: 'outlet_' + amp + (state.outlets.indexOf(amp) >= 0 ? '_selected' : '_cleared') });
       refreshChoices();
     } else if (button.hasAttribute('data-room')) {
       budgetSnapshot = null; budgetForContact = null;
       var nextRoom = ROOMS[button.dataset.room];
       var roomChanged = state.room !== nextRoom;
       state.room = nextRoom;
+      WALK.ph('walk_v2_funnel_choice_tap', { choice_key: 'panel_' + nextRoom });
       refreshChoices();
       if (state.room === 'not_sure') help('panel', button);
       else if (roomChanged) revealContinue(event, button);
@@ -1311,6 +1319,7 @@
       var nextDistance = BANDS[button.dataset.dist];
       var distanceChanged = state.distance !== nextDistance;
       state.distance = nextDistance;
+      WALK.ph('walk_v2_funnel_choice_tap', { choice_key: 'distance_' + (nextDistance || 'not_sure') });
       refreshChoices();
       if (!state.distance) help('distance', button);
       else if (distanceChanged && !state.editing) revealContinue(event, button);

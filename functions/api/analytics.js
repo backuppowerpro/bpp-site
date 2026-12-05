@@ -3,7 +3,7 @@ var ANALYTICS_SCREEN_RULE = { enum: ["unknown", "landing", "location", "connecti
   "generator_needed", "incomplete", "range", "photos", "photos-later", "thankyou", "contact",
   "recovery", "guided_connection", "guided_location", "guided_distance", "guided_contact",
   "guided_estimate_contact", "guided_recovery", "guided_range", "guided_photos",
-  "guided_photos-later", "guided_thankyou", "guided_outlet", "help", "guided_help"] };
+  "guided_photos-later", "guided_thankyou", "guided_outlet", "help", "guided_help", "guided_budget-estimate", "guided_budget-exit"] };
 var ANALYTICS_TIME_RULE = { enum: [10, 30, 60, 120, 300] };
 var ANALYTICS_COMMON = {
   surface: { enum: ["quote_walk", "proposal", "invoice", "receipt", "website"] },
@@ -24,6 +24,21 @@ var ANALYTICS_COMMON = {
 };
 var ANALYTICS_SCHEMAS = {
   "$pageview": {},
+  "walk_v2_funnel_estimate_view": {
+    estimate_type: { enum: ["fixed", "range", "starting_at"], required: true },
+  },
+  "walk_v2_funnel_estimate_error": {},
+  "walk_v2_funnel_budget_tap": {
+    decision: { enum: ["fits", "outside_budget"], required: true },
+  },
+  "walk_v2_funnel_choice_tap": {
+    choice_key: { enum: ["outlet_30_selected", "outlet_30_cleared", "outlet_50_selected", "outlet_50_cleared",
+      "panel_garage", "panel_basement", "panel_outside", "panel_closet", "panel_laundry_room",
+      "panel_somewhere_else", "panel_more_than_one_panel", "panel_not_sure",
+      "distance_about_5", "distance_5_10", "distance_10_20", "distance_20_40",
+      "distance_over_40", "distance_not_sure"], required: true },
+  },
+  "walk_v2_funnel_request_confirmed": {},
   "walk_v2_owner_test_classified": {},
   "walk_v2_hero_shown": {
     variant: { enum: ["guided-outlet-v4"] },
@@ -180,6 +195,10 @@ function projectAnalyticsEvent(event, input, origin) {
   output.$pathname = path;
   output.$current_url = origin + path;
   output.$process_person_profile = false;
+    // One short-lived random visit ID only on the public Quote Walk, never a contact ID.
+    if ((path === '/walk-v2/' || path === '/walk-v2/index.html') && uuid.test(input.visit_id || '')) {
+      output.visit_id = input.visit_id;
+    }
   if (input.field !== undefined || input.value !== undefined) {
     if (event !== 'walk_v2_confirm_tap' || typeof input.field !== 'string' || typeof input.value !== 'string'
         || !Object.prototype.hasOwnProperty.call(ANALYTICS_CONFIRM_PAIRS, input.field)
@@ -413,6 +432,16 @@ function sanitizeProperties(input, origin, request) {
   return output
 }
 
+// Keep raw User-Agent, IP and any bot score out of the forwarded payload.
+function trafficQuality(request) {
+  const ua = request.headers.get('User-Agent') || ''
+  if (request.cf?.botManagement?.verifiedBot === true ||
+      /bot\b|crawler|spider|headless|curl\/|wget\//i.test(ua)) return 'automation_like'
+  if (request.headers.get('Sec-Fetch-Site') === 'same-origin' &&
+      /^Mozilla\/5\.0[ (]/.test(ua)) return 'browser_like'
+  return 'unknown'
+}
+
 async function forward(payload) {
   const response = await fetch(POSTHOG_CAPTURE_URL, {
     method: 'POST',
@@ -473,6 +502,18 @@ export async function onRequestPost(context) {
     is_qa: sanitized.is_qa,
   }), origin)
   if (!properties) return json({ error: 'invalid_properties' }, 400)
+  if (properties.$pathname === '/walk-v2/' || properties.$pathname === '/walk-v2/index.html') {
+    // The browser may downgrade its own traffic to synthetic; it cannot upgrade QA to production.
+    if (event === 'walk_v2_owner_test_classified' || body.properties?.traffic_scope === 'synthetic') {
+      properties.traffic_scope = 'synthetic'
+      properties.environment = 'test'
+      properties.is_qa = true
+    }
+    properties.traffic_quality = trafficQuality(request)
+    properties.$geoip_disable = true
+  } else if (event.startsWith('walk_v2_funnel_')) {
+    return json({ error: 'invalid_properties' }, 400)
+  }
   const uuid = body.uuid === undefined ? crypto.randomUUID() : body.uuid
   const timestamp = body.timestamp === undefined ? new Date().toISOString() : body.timestamp
   if (typeof uuid !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(uuid)
