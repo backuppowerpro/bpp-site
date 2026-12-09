@@ -469,6 +469,7 @@
     document.getElementById('mainPage').dataset.screenLabel = 'Generator connection landing page';
     if (!options.noHistory) history[options.replace ? 'replaceState' : 'pushState']({ qwg: instance, screen: 'landing' }, '', entryURL.pathname + entryURL.search);
     if (!options.noFocus) { focusTarget(landing.querySelector('h1'), { preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); }
+    WALK.ph('walk_v2_start_offer_shown');
   }
   if (landing) {
     landing.addEventListener('click', function (event) {
@@ -528,6 +529,9 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
     WALK.ph('walk_v2_screen_view', { screen: screen === 'contact' && !state.token && !contactFirstAnonymous() ? 'guided_estimate_contact' : 'guided_' + screen });
+    if (screen === 'connection' && !state.token && !state.pending && !state.protectedEntry) {
+      WALK.ph('walk_v2_first_question_shown');
+    }
   }
   async function loadEstimate(force, focusIntent) {
     if (focusIntent === undefined) focusIntent = window.BPPPointerFocus && BPPPointerFocus.capture();

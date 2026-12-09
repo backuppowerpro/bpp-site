@@ -28,6 +28,11 @@ var ANALYTICS_SCHEMAS = {
     estimate_type: { enum: ["fixed", "range", "starting_at"], required: true },
   },
   "walk_v2_funnel_estimate_error": {},
+  "walk_v2_start_offer_shown": {},
+  "walk_v2_start_activated": {
+    placement: { enum: ["hero", "story", "closing"], required: true },
+  },
+  "walk_v2_first_question_shown": {},
   "walk_v2_funnel_budget_tap": {
     decision: { enum: ["fits", "outside_budget"], required: true },
   },
@@ -191,6 +196,7 @@ function projectAnalyticsEvent(event, input, origin) {
   if (!ordinary && !smoke) return null;
   var path = input.$pathname;
   if (ANALYTICS_SAFE_PATHS.indexOf(path) === -1 || input.$current_url !== origin + path) return null;
+  if (["walk_v2_start_offer_shown", "walk_v2_start_activated", "walk_v2_first_question_shown"].indexOf(event) !== -1 && path !== '/walk-v2/' && path !== '/walk-v2/index.html') return null;
   output.distinct_id = identity;
   output.$pathname = path;
   output.$current_url = origin + path;
