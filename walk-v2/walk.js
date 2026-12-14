@@ -812,6 +812,12 @@
     return { preReadId: state.pre_read_id, version: state.version, snapshotId: snapshot.snapshot_id,
       scopeHash: snapshot.scope_hash, acceptanceId: (state.readiness || {}).acceptance_id };
   }
+  function canContinuePendingArea(state) {
+    return state.intake_contract === GUIDED_JOURNEY_VERSION
+      && state.service_area_status === 'unconfirmed'
+      && state.service_area_pending_review === true
+      && state.service_area_policy === 'bpp-seven-counties-2026-11-11-v1';
+  }
   function guidedDestination(t, view) {
     var state = view.quote_walk_v2 || {};
     var review = state.photo_review || {};
@@ -825,8 +831,10 @@
         return { reason: 'deeper', url: target.pathname + target.search };
       }
     }
-    if (state.service_area_pending_review === true) return { reason: 'area_review', page: 'index.html', extra: { area: 'review' } };
     if (state.service_area_status === 'verified_out_of_area') return { reason: 'area', page: 'index.html', extra: { area: 'out' } };
+    if (state.service_area_pending_review === true && !canContinuePendingArea(state)) {
+      return { reason: 'area_review', page: 'index.html', extra: { area: 'review' } };
+    }
     if (review.followup && review.followup.current === true) return { reason: 'submitted', page: 'photos-later.html' };
     if (activeCorrection) return { reason: 'correction', page: 'photos-later.html', extra: { correction: '1' } };
     if (isGeneratorNeeded(view) || hasIncompleteInputs(view, t)) {
@@ -889,6 +897,7 @@
     isNewJourney: isNewJourney,
     isGuidedJourney: isGuidedJourney,
     guidedDestination: guidedDestination,
+    canContinuePendingArea: canContinuePendingArea,
     guidedReceiptMatches: guidedReceiptMatches,
     guidedPhotoReceiptMatches: guidedPhotoReceiptMatches,
     guidedReceiptContext: guidedReceiptContext,
@@ -927,7 +936,8 @@
         applyNewJourneyProgress(t, value);
         var state = value && value.quote_walk_v2 || {};
         var path = String(window.location && window.location.pathname || '').replace(/\/index\.html$/, '/');
-        if ((state.service_area_status === 'verified_out_of_area' || state.service_area_pending_review === true) && path !== '/walk-v2/') {
+        if ((state.service_area_status === 'verified_out_of_area'
+          || (state.service_area_pending_review === true && !canContinuePendingArea(state))) && path !== '/walk-v2/') {
           go('index.html', t, { area: 'out' });
         }
         return value;

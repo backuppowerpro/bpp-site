@@ -31,7 +31,7 @@
       || !window.BPPEstimateTerminal || BPPEstimateTerminal.version !== 1
       || ['signature', 'confirmed'].some(function (name) { return typeof BPPEstimateTerminal[name] !== 'function'; })
       || !window.BPPGuidedPhotos || BPPGuidedPhotos.inlineEstimate !== true || typeof BPPGuidedPhotos.mount !== 'function'
-      || ['initialPhoto', 'previewRange', 'acceptPreview', 'submitLeadBody', 'isGuidedJourney', 'guidedDestination', 'rememberJourneyState'].some(function (name) { return typeof WALK[name] !== 'function'; })) {
+      || ['initialPhoto', 'previewRange', 'acceptPreview', 'submitLeadBody', 'isGuidedJourney', 'guidedDestination', 'canContinuePendingArea', 'rememberJourneyState'].some(function (name) { return typeof WALK[name] !== 'function'; })) {
     document.documentElement.classList.remove('js');
     document.documentElement.classList.add('no-js');
     flow.setAttribute('inert', '');
@@ -1016,7 +1016,12 @@
           else if (meta.eventName === 'Lead') BPPMeta.trackLead(meta.eventId);
         }
       } catch (_) {}
-      if (Number.isSafeInteger(result.quoteWalkV2Version) && result.quoteWalkV2Version > 0 && result.service_area_pending_review === true && result.service_area_policy === 'bpp-seven-counties-2026-11-11-v1' && result.service_area_status === 'unconfirmed') {
+      if (result.saved_address_refresh === true && original.existingToken && result.service_area_pending_review === true) {
+        clearPending(body); await loadProtected(); return;
+      }
+      if (Number.isSafeInteger(result.quoteWalkV2Version) && result.quoteWalkV2Version > 0 && result.service_area_pending_review === true
+          && result.service_area_policy === 'bpp-seven-counties-2026-11-11-v1'
+          && result.service_area_status === 'unconfirmed' && result.intakeContract !== CONTRACT) {
         clearPending(body);
         state.view = { contact_name: [original.firstName, original.lastName].filter(Boolean).join(' '), phone: original.phone, email: original.email, address: original.address,
           quote_walk_v2: { version: result.quoteWalkV2Version, intake_contract: result.intakeContract || CONTRACT, service_area_status: 'unconfirmed', service_area_policy: result.service_area_policy, service_area_pending_review: true } };
@@ -1178,7 +1183,8 @@
         outsideServiceArea(view);
         return;
       }
-      if ((view.quote_walk_v2 || {}).service_area_pending_review === true) { serviceAreaReview(view); return; }
+      if ((view.quote_walk_v2 || {}).service_area_pending_review === true
+          && !WALK.canContinuePendingArea(view.quote_walk_v2 || {})) { serviceAreaReview(view); return; }
       if (inlineEstimate && !edit) { await showInlineConfirmation(view); return; }
       if (WALK.isGuidedJourney(view, state.token) && ['connection', 'location', 'distance', 'outlet', 'panel', 'setup'].indexOf(edit) !== -1) {
         state.editing = true;
