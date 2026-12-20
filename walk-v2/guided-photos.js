@@ -50,14 +50,9 @@
           var receivedCheck = element('span', '\u2713', 'guided-received-check'); receivedCheck.setAttribute('aria-hidden', 'true');
           receivedHeading.append(receivedCheck, element('span', 'Request received'));
           var receivedOwner = element('div', '', 'guided-received-owner');
-          var receivedPortrait = element('img', '', 'guided-received-owner-photo');
-          receivedPortrait.src = '/assets/images/key-headshot.jpg'; receivedPortrait.alt = ''; receivedPortrait.width = receivedPortrait.height = 40;
-          receivedPortrait.setAttribute('aria-hidden', 'true'); receivedPortrait.decoding = 'async';
-          var receivedOwnerCopy = element('div', '', 'guided-received-owner-copy');
           var receivedFirstName = typeof ctx.acceptedFirstName === 'function' ? ctx.acceptedFirstName() : '';
           receivedFirstName = typeof receivedFirstName === 'string' ? receivedFirstName.trim() : '';
-          receivedOwnerCopy.append(element('p', 'Key Goodson', 'guided-received-owner-name'), element('p', receivedFirstName ? 'Thanks, ' + receivedFirstName + '.' : 'Thanks.', 'guided-received-thanks'));
-          receivedOwner.append(receivedPortrait, receivedOwnerCopy);
+          receivedOwner.append(element('p', 'Key Goodson', 'guided-received-owner-name'), element('p', receivedFirstName ? 'Thanks, ' + receivedFirstName + '.' : 'Thanks.', 'guided-received-thanks'));
           var receivedPreferences = guideView.communication_preferences || {};
           var receivedFollowup = (guideView.quote_walk_v2.photo_review || {}).followup || {};
           var receivedTextExpected = receivedPreferences.sms_effective === true && receivedFollowup.current === true

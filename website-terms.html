@@ -114,6 +114,10 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
 .footer-links{flex-wrap:wrap}
 .header .w{flex-wrap:wrap;row-gap:6px}
 .footer-links a,.header a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+@media (max-width: 380px) {
+  .header .w {flex-direction:column;align-items:flex-start;gap:6px}
+  a[href^="mailto:"] {overflow-wrap:normal;word-break:normal;font-size:14px}
+}
 </style>
 
 <link rel="stylesheet" href="/assets/css/bpp-pointer-focus.css?v=0cea2c5cbadc"><script src="/assets/js/bpp-pointer-focus.js?v=962939026601"></script>
@@ -127,13 +131,13 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
   </div>
 </header>
 
-<section class="hero">
+<section class="hero" aria-labelledby="page-title">
   <div class="w">
     <p class="hero-label">Legal</p>
-    <h1>Website and Text Messaging Terms</h1>
+    <h1 id="page-title">Website and Text Messaging Terms</h1>
     <div class="hero-meta">
       <span>Key Electric LLC d/b/a Backup Power Pro</span>
-      <span>Last updated: October 6, 2026</span>
+      <span>Last updated: December 19, 2026</span>
     </div>
   </div>
 </section>
@@ -149,7 +153,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
       <h2>1. Quote requests and estimates</h2>
       <p>The Quote Walk helps us understand your generator and home connection setup. Its price range is based on your answers and the setup shown. We review your information and setup photos before preparing a firm proposal.</p>
       <p>Accepting a range and providing your contact details saves your inquiry. It does not approve installation work, book an installation or make a payment. Sending setup photos is a separate step. Your written proposal identifies the final scope and price for your project.</p>
-      <p>Quote requests are accepted throughout South Carolina. We confirm the project details and whether we can take on your installation before making a commitment to do the work.</p>
+      <p>We offer estimates and installations in Greenville, Spartanburg, Pickens, Anderson, Cherokee, Laurens and Union counties in South Carolina. We confirm the project details and whether we can take on your installation before making a commitment to do the work.</p>
     </section>
 
     <section class="section">
@@ -161,7 +165,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
     <section class="section">
       <h2>3. Text messages from Backup Power Pro</h2>
       <p>If you separately choose to receive texts, you consent to messages from Backup Power Pro about your requested quote and installation. These may include a request for setup photos, answers to your questions, proposal information, scheduling and project updates. The initial photo request may be sent automatically. Message frequency varies. Message and data rates may apply.</p>
-      <p>Text consent is optional and is not a condition of purchase. To request a quote without texts, email <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a>.</p>
+      <p>Text consent is optional and is not a condition of purchase. To request a quote without texts, email <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a>.</p>
       <p>Reply STOP to opt out of further texts. Reply HELP for text-message information. For assistance with your request or project, email us at the address above.</p>
       <p>This choice covers Backup Power Pro messages about your request and project. It does not give permission for unrelated promotions or marketing from Key Electric or another brand.</p>
     </section>
@@ -174,7 +178,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
     <div class="contact-box">
       <h3>Questions about your request?</h3>
       <p>Contact us with questions about these website and text messaging terms or your project.<br>
-      Email: <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a><br>
+      Email: <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a><br>
       Key Electric LLC d/b/a Backup Power Pro</p>
     </div>
 

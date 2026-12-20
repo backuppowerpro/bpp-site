@@ -1016,6 +1016,17 @@
           else if (meta.eventName === 'Lead') BPPMeta.trackLead(meta.eventId);
         }
       } catch (_) {}
+      // Only the fresh protected record knows whether a pending address can continue.
+      if (original.walkDraft && !original.existingToken && result.intakeContract === CONTRACT
+          && result.service_area_pending_review === true && result.service_area_status === 'unconfirmed') {
+        var areaView;
+        try { areaView = await WALK.view(token); } catch (_) { areaView = null; }
+        if (!currentAttempt(!original.estimatePreviewHash)) return;
+        var areaState = areaView && areaView.quote_walk_v2;
+        if (!areaState || !WALK.canContinuePendingArea(areaState) || areaState.version !== result.quoteWalkV2Version) {
+          clearPending(body); await loadProtected(); return;
+        }
+      }
       if (result.saved_address_refresh === true && original.existingToken && result.service_area_pending_review === true) {
         clearPending(body); await loadProtected(); return;
       }

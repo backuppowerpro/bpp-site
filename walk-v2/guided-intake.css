@@ -561,9 +561,7 @@
 /* The estimate stays in place while its request box changes state. */
 .guided-walk [data-estimate-confirmation] h2 { margin: 0 0 16px; font: 750 24px/1.2 var(--head); letter-spacing: -.02em; color: var(--navy); }
 .guided-walk [data-estimate-confirmation] p { font-size: 16px; line-height: 1.55; }
-.guided-walk [data-estimate-confirmation] .guided-received-owner { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 12px; }
-.guided-walk [data-estimate-confirmation] .guided-received-owner-photo { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: center 42%; }
-.guided-walk [data-estimate-confirmation] .guided-received-owner-copy { min-width: 0; }
+.guided-walk [data-estimate-confirmation] .guided-received-owner { margin: 0 0 12px; }
 .guided-walk [data-estimate-confirmation] .guided-received-owner-name { margin: 0; font-weight: 600; }
 .guided-walk [data-estimate-confirmation] .guided-received-thanks { margin: 0; overflow-wrap: anywhere; }
 .guided-walk [data-request-card] > [data-screen="recovery"] h2 { margin-top: 0; }

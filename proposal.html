@@ -2881,8 +2881,8 @@ function showError(title, msg, action) {
   main.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'state-wrap';
   wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-  const h2 = document.createElement('h2'); h2.textContent = String(title || '');
-  const p  = document.createElement('p');  p.textContent  = String(msg || '');
+  const h2 = document.createElement('h2'); h2.setAttribute('aria-level','1'); h2.textContent = String(title || '');
+  const p  = document.createElement('p');  p.textContent  = String(msg || '').replaceAll('(864) 863-7800', '(864)\u00a0863\u20117800');
   wrap.appendChild(h2); wrap.appendChild(p);
   if (action && typeof action === 'object' && action.label && (action.href || action.onClick)) {
     const control = action.href ? document.createElement('a') : document.createElement('button');
@@ -2901,7 +2901,12 @@ function showError(title, msg, action) {
     text.className = 'approve-btn';
     text.href = 'sms:+18648637800';
     text.textContent = 'Text Key for a fresh link';
-    actions.appendChild(text); wrap.appendChild(actions);
+    actions.appendChild(text);
+    const call = document.createElement('a');
+    call.href = 'tel:+18648637800';
+    call.textContent = 'Call Key';
+    call.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#0b1f3b';
+    actions.appendChild(call); wrap.appendChild(actions);
   }
   main.appendChild(wrap);
   syncAuthorizationGateUI();

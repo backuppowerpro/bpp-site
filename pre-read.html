@@ -502,6 +502,8 @@
     margin: 10px 0 0;
     line-height: 1.5;
   }
+
+.talk a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
 </style>
 
 <link rel="stylesheet" href="/assets/css/bpp-pointer-focus.css?v=0cea2c5cbadc"><script src="/assets/js/bpp-pointer-focus.js?v=962939026601"></script>
@@ -560,8 +562,8 @@
   }
   function hatch() {
     return '<div class="hatch">' +
-      '<p class="talk">Stuck, or rather just talk it through? Text me: <a href="' + SMS + '">' + TEL + '</a>. It\'s me, not a bot.</p>' +
-      '<p class="fine">Key Goodson, Master Electrician, SC Lic #2942 · Serving Greenville, Spartanburg, and Pickens counties</p>' +
+      '<p class="talk">Need a fresh link? <a href="' + SMS + '">Text Key</a> or <a href="tel:+18648637800">call ' + TEL + '</a>.</p>' +
+      '<p class="fine">Key Goodson, Master Electrician, SC Lic #2942 · Serving Greenville, Spartanburg, Pickens, Anderson, Cherokee, Laurens and Union counties in South Carolina</p>' +
       '</div>';
   }
   function sig() {
@@ -702,7 +704,7 @@
     return mark() +
       '<div class="terminal">' +
         '<div class="big"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11"/><path d="M14 8v6l4 3"/></svg></div>' +
-        '<h2>This link has expired.</h2>' +
+        '<h2 role="heading" aria-level="1">This link has expired.</h2>' +
         '<p>Text me and I\'ll send you a fresh one.</p>' +
         '<a class="sms-btn" href="' + SMS + '" style="text-decoration:none;">' +
           '<svg viewBox="0 0 18 18"><rect x="2" y="3" width="14" height="10.5" rx="2.5"/><path d="M6 17l2-3.5h6"/></svg>' +

@@ -2446,6 +2446,7 @@ function PhotosSection({ contact, bare = false }) {
   }, []);
   const jobPhotos = React.useMemo(() => {
     return (window.CRM?.jobPhotos || [])
+      .map(window.BPPPrivateMedia.recordMedia)
       .filter(p => p.contact_id === contact.id)
       .filter(p => isTrustedMediaUrl(p.url))
       .map(p => ({
@@ -2465,7 +2466,7 @@ function PhotosSection({ contact, bare = false }) {
     catch (_) { legacy = []; }
     if (!Array.isArray(legacy)) return [];
     const saved = new Set(jobPhotos.map(photo => photo.url));
-    return legacy.filter(photo => photo && isTrustedMediaUrl(photo.url) && !window.BPPPrivateMedia.parse(photo.url) && !saved.has(photo.url))
+    return legacy.filter(photo => photo && !window.BPPPrivateMedia.legacyObject(photo.url) && isTrustedMediaUrl(photo.url) && !window.BPPPrivateMedia.parse(photo.url) && !saved.has(photo.url))
       .map((photo, index) => ({ id: 'device:' + index, url: photo.url, uploaded_at: photo.uploaded_at || '', source: 'device' }));
   }, [contact.id, tick, jobPhotos]);
 
@@ -2476,7 +2477,7 @@ function PhotosSection({ contact, bare = false }) {
       const match = /^\[media:([^\]]+)\]\s*(.*)$/s.exec(m.body || '');
       if (!match) continue;
       const url = match[1];
-      if (isTrustedMediaUrl(url)) {
+      if (!window.BPPPrivateMedia.legacyObject(url) && isTrustedMediaUrl(url)) {
         out.push({ id: m.id, url, caption: match[2] || '', sent_at: m.sent_at, source: 'sms' });
       }
     }
@@ -8992,7 +8993,8 @@ function ContactMessages({ contact, thread, isDnc }) {
         if (url.protocol !== 'https:') continue;
         const h = url.hostname.toLowerCase();
         if (h === 'api.twilio.com') continue;
-        if (h.endsWith('.supabase.co') || h.endsWith('.twilio.com')) out.push(u);
+        if ((h.endsWith('.supabase.co') || h.endsWith('.twilio.com'))
+            && !window.BPPPrivateMedia.legacyObject(u)) out.push(u);
       } catch { /* not a parseable URL, skip */ }
     }
     return out;
@@ -9056,63 +9058,7 @@ function ContactMessages({ contact, thread, isDnc }) {
     return () => window.removeEventListener('crm-email-logged', onLogged);
   }, [contact.id]);
 
-  // MMS in-thread gallery (comms wiring 2026-06-10, mapped from messages-page).
-  // Inbound MMS images already copy to the PUBLIC message-media bucket at
-  // mms/<storage_path> (twilio-webhook). Lazily fetch comm_attachments for the
-  // thread's mms messages, keyed by message_id, and render thumbnails in-bubble.
-  // Only fires when the contact actually has mms; request-seq guards a slow
-  // response landing after a contact switch.
-  const [mmsAtt, setMmsAtt] = React.useState({});
-  const mmsSeq = React.useRef(0);
-  // Stable key = the sorted MMS message ids. Depending the effect on this
-  // (not sortedThread.length) means a plain non-MMS text landing in an active
-  // thread no longer re-fires the fetch + blanks the loaded thumbnails
-  // (review 2026-06-10). Only clears mmsAtt when there genuinely are no MMS.
-  const mmsIdsKey = React.useMemo(
-    () => sortedThread.filter(m => m.kind === 'mms').map(m => m.id).filter(Boolean).sort().join(','),
-    [sortedThread]
-  );
-  React.useEffect(() => {
-    const seq = ++mmsSeq.current;
-    const mmsIds = mmsIdsKey ? mmsIdsKey.split(',') : [];
-    if (!CRM.__db || mmsIds.length === 0) { setMmsAtt({}); return; }
-    CRM.__db.from('comm_attachments')
-      .select('message_id, storage_path, content_type, size_bytes, source_url')
-      .in('message_id', mmsIds)
-      .then(({ data, error }) => {
-        if (seq !== mmsSeq.current) return;
-        if (error) { console.warn('[mms] attachment fetch failed:', error.message); return; }
-        const map = {};
-        for (const a of (data || [])) (map[a.message_id] = map[a.message_id] || []).push(a);
-        setMmsAtt(map);
-      });
-  }, [contact.id, mmsIdsKey]);
-  // Resolve a usable image URL for an attachment: prefer the public
-  // message-media copy (images), else a non-Twilio https source_url, else null.
-  const attImageUrl = (a) => {
-    const ct = a.content_type || '';
-    if (ct.startsWith('image/') && a.storage_path) {
-      try { return CRM.__db.storage.from('message-media').getPublicUrl('mms/' + a.storage_path).data.publicUrl; } catch { /* fall through */ }
-    }
-    // source_url is the carrier-supplied Twilio MediaUrl, which is
-    // attacker-influenceable on a crafted inbound-MMS row. The legit Twilio
-    // media host is api.twilio.com (auth-walled: it 401s in a bare <img>, so it
-    // is excluded here and the image renders from the storage_path copy above).
-    // Use the SAME parsed-host allowlist the body-media + job-photo paths use,
-    // NOT an inverted blocklist, so a source_url of https://attacker/beacon.gif
-    // can never render an <img>/<a> beacon in Key's browser when he opens the
-    // thread (audit 2026-06-23, sibling of the a313567 isTrustedMediaUrl fix).
-    const su = a.source_url || '';
-    if (su) {
-      try {
-        const u = new URL(su);
-        const h = u.hostname.toLowerCase();
-        if (u.protocol === 'https:' && h !== 'api.twilio.com' && (h.endsWith('.twilio.com') || h.endsWith('.supabase.co'))) return su;
-      } catch (_) { /* not a valid URL, reject */ }
-    }
-    return null;
-  };
-
+  const mmsAtt = window.BPPPrivateMedia.useThreadMmsManifest(contact.id, sortedThread);
   // Garbage-collect optimistic bubbles that the realtime channel has now
   // mirrored into sortedThread. Without this, localMsgs grows unbounded
   // for a long-lived contact session and the dedupe runs against ever-
@@ -9627,58 +9573,19 @@ function ContactMessages({ contact, thread, isDnc }) {
                       ? <MessageAttachmentPreview key={i} attachment={a} contactId={contact.id} style={{ width:'100%', maxWidth:200, borderRadius:8, display:'block', marginBottom: m.body?5:0 }}/>
                       : <div key={i} style={{ background:'rgba(255,255,255,0.15)', borderRadius:6, padding:'5px 9px', fontSize:11, display:'flex', alignItems:'center', gap:5, marginBottom: m.body?5:0 }}>📎 {a.name} <span style={{opacity:0.6}}>{a.size}</span></div>
                     )}
-                    {/* Inbound MMS attachments fetched from comm_attachments:
-                        images as thumbnails (1 large, 2-4 grid), non-images as
-                        a file chip. Tap an image to open full-size in a tab. */}
-                    {m.kind === 'mms' && (mmsAtt[m.id] || []).length > 0 && (() => {
-                      const atts = mmsAtt[m.id];
-                      // Keep every image-type attachment even when its URL won't
-                      // resolve safely (no storage copy + an untrusted source_url):
-                      // MmsImg renders a "Photo unavailable" tile for a null url so
-                      // the photo never silently vanishes (audit 2026-06-23).
-                      const imgs = atts.filter(a => (a.content_type || '').startsWith('image/')).map(a => ({ a, url: attImageUrl(a) }));
-                      const files = atts.filter(a => !(a.content_type || '').startsWith('image/'));
-                      return (
-                        <div style={{ marginBottom: m.body ? 6 : 0 }}>
-                          {imgs.length > 0 && (
-                            <div style={{ display:'grid', gridTemplateColumns: imgs.length === 1 ? '1fr' : 'repeat(2, 1fr)', gap:4 }}>
-                              {imgs.map(({ url }, i) => (
-                                <MmsImg key={i} url={url} single={imgs.length === 1} />
-                              ))}
-                            </div>
-                          )}
-                          {files.map((a, i) => {
-                            // Make the file actually openable. A non-image MMS (a
-                            // PDF panel label, a vCard) used to render a chip that
-                            // LOOKED openable but had no link, no tap target, no way
-                            // to view it (audit 2026-06-23, the dead-URL sibling of
-                            // MmsImg). Resolve the public storage copy the same way
-                            // images do; if none resolves, label it honestly instead
-                            // of faking an openable file.
-                            let furl = null;
-                            if (a.storage_path) {
-                              try { furl = CRM.__db.storage.from('message-media').getPublicUrl('mms/' + a.storage_path).data.publicUrl; } catch (_) {}
-                            }
-                            const label = (a.content_type || 'file').split('/').pop();
-                            const size = a.size_bytes ? Math.round(a.size_bytes / 1024) + 'KB' : '';
-                            const base = { background: isOut ? 'rgba(255,255,255,0.15)' : '#F4F6F9', borderRadius:6, fontSize:11, display:'flex', alignItems:'center', gap:5, marginTop:4 };
-                            return furl
-                              ? <a key={'f'+i} href={furl} target="_blank" rel="noopener noreferrer" style={{ ...base, minHeight:44, padding:'0 10px', color: isOut ? 'white' : NAVY, textDecoration:'none', cursor:'pointer' }}>
-                                  📎 {label} <span style={{ opacity:0.6 }}>{size}</span>
-                                </a>
-                              : <div key={'f'+i} style={{ ...base, padding:'7px 9px', color:'#991B1B', fontWeight:600 }}>
-                                  📎 {label} <span style={{ opacity:0.7, fontWeight:500 }}>can't open here</span>
-                                </div>;
-                          })}
-                        </div>
-                      );
-                    })()}
-                    {/* Outbound MMS: the photo Key texts persists only as a
-                        leading [media:URL] body prefix (send-sms writes no
-                        comm_attachments row), so when the inbound gallery above
-                        found nothing, render the public image URLs straight from
-                        the body. Reuses the inbound MMS <img> treatment. */}
-                    {m.kind === 'mms' && (mmsAtt[m.id] || []).length === 0 && (() => {
+                    {/* These rows are private images only, never arbitrary storage links. */}
+                    {(mmsAtt[m.id] || []).length > 0 && (
+                      <div style={{ marginBottom: m.body ? 6 : 0, display:'grid',
+                        gridTemplateColumns: mmsAtt[m.id].length === 1 ? '1fr' : 'repeat(2, 1fr)', gap:4 }}>
+                        {mmsAtt[m.id].map(attachment => (
+                          <MmsImg key={attachment.id} attachment={attachment} messageId={m.id}
+                            contactId={contact.id} single={mmsAtt[m.id].length === 1} />
+                        ))}
+                      </div>
+                    )}
+                    {/* Private file/history tokens and unrelated outbound URLs are independent.
+                        Never fall back to the public MMS mirror, even if the RPC rejects. */}
+                    {m.kind === 'mms' && (() => {
                       const urls = bodyMediaUrls(m.body);
                       if (!urls.length) return null;
                       const _txt = stripMediaTokens(m.body);
@@ -9705,7 +9612,7 @@ function ContactMessages({ contact, thread, isDnc }) {
                       // otherwise renders as an empty padded box with no clue what it
                       // is (audit 2026-06-23). Show a quiet placeholder instead.
                       const hasAtt = (m.attachments?.length || 0) > 0;
-                      const hasGallery = m.kind === 'mms' && (mmsAtt[m.id] || []).length > 0;
+                      const hasGallery = (mmsAtt[m.id] || []).length > 0;
                       const hasBodyMedia = m.kind === 'mms' && (mmsAtt[m.id] || []).length === 0 && bodyMediaUrls(m.body).length > 0;
                       const txt = (m.body || '').replace(/^(?:\[(?:media|file):[^\]]*\]\s*)+/i, '').trim();
                       if (hasAtt || hasGallery || hasBodyMedia || txt) return null;
@@ -10156,14 +10063,18 @@ function CallAudio({ src, onPlayback }) {
 // treatment (mirrors CallAudio's "Recording unavailable"). When it fails we
 // also drop the wrapping link, since the target URL is the thing that 404'd.
 // Resets when the url changes (a thread switch reuses the same component).
-function MmsImg({ url: durableURL, single, title, contactId }) {
-  const media = window.BPPPrivateMedia.useSource(durableURL, contactId);
+function MmsImg({ url: durableURL, attachment, messageId, single, title, contactId }) {
+  const legacy = window.BPPPrivateMedia.useSource(durableURL, contactId);
+  const rowPhoto = window.BPPPrivateMedia.useThreadMmsSource(attachment, contactId, messageId);
+  const media = attachment ? rowPhoto : legacy;
   const url = media.url;
+  const [viewerOpen, setViewerOpen] = React.useState(false);
+  React.useEffect(() => setViewerOpen(false), [url]);
   // A falsy url (no safe URL resolved, e.g. only an untrusted source_url that
   // the allowlist rejected) starts failed, so the photo shows the fallback tile
   // instead of silently vanishing or rendering a src-less <img>.
-  const [failed, setFailed] = React.useState(!url);
-  React.useEffect(() => { setFailed(!url); }, [url]);
+  const [failed, setFailed] = React.useState(!url && !media.restricted);
+  React.useEffect(() => { setFailed(!url && !media.restricted); }, [url, media.restricted]);
   if (failed || media.failed) {
     return (
       <div role="img" aria-label="Photo unavailable" title={title} style={{
@@ -10177,12 +10088,18 @@ function MmsImg({ url: durableURL, single, title, contactId }) {
       </div>
     );
   }
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer" title={title} style={{ display:'block', borderRadius:8, overflow:'hidden' }}>
-      <img src={url} alt="Texted photo" loading="lazy" onError={() => setFailed(true)}
-        style={{ width:'100%', maxWidth: single ? 220 : '100%', aspectRatio: single ? 'auto' : '1', objectFit:'cover', borderRadius:8, display:'block' }} />
-    </a>
-  );
+  if (!url && media.restricted) return <span role="status">Loading photo…</span>;
+  const image = <img src={url} alt="Texted photo" loading="lazy" onError={() => setFailed(true)}
+    style={{ width:'100%', maxWidth: single ? 220 : '100%', aspectRatio: single ? 'auto' : '1', objectFit:'cover', borderRadius:8, display:'block' }} />;
+  if (media.restricted) {
+    const Viewer = window.BPPPrivateMedia.ThreadMmsViewer;
+    return <>
+      <button type="button" aria-label="Open photo" onClick={() => setViewerOpen(true)}
+        style={{ display:'block', border:0, background:'none', padding:0, borderRadius:8 }}>{image}</button>
+      {viewerOpen && <Viewer url={url} onClose={() => setViewerOpen(false)} />}
+    </>;
+  }
+  return <a href={url} target="_blank" rel="noopener noreferrer" title={title} style={{ display:'block', borderRadius:8, overflow:'hidden' }}>{image}</a>;
 }
 
 // CM-5: the full call transcript is captured + searchable but was never

@@ -8,7 +8,7 @@
 <!-- Only the origin is ever sent as Referer cross-origin, so the ?t= in the
      URL never reaches Google Fonts via a Referer header. -->
 <meta name="referrer" content="strict-origin-when-cross-origin" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; form-action 'self';" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; form-action 'self';" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
@@ -586,8 +586,9 @@
       <div class="fullscreen">
         <span class="badge bad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>
         <h1 id="invalidHead">This link is not valid.</h1>
-        <p id="invalidBody">Text Key and he will send you a fresh one.</p>
-        <p class="phone"><a href="tel:+18648637800">(864) 863-7800</a></p>
+        <p id="invalidBody">Text Key to request a fresh link.</p>
+        <a class="primary" href="sms:+18648637800">Text Key now</a>
+        <p class="phone"><a href="tel:+18648637800">Call (864) 863-7800</a></p>
       </div>
     </section>
   </div>
@@ -809,7 +810,7 @@
       if (res.status === 401) {
         hideAll();
         document.getElementById('invalidHead').textContent = 'This link is no longer active.';
-        document.getElementById('invalidBody').textContent = 'Text Key and he will send you a fresh one.';
+        document.getElementById('invalidBody').textContent = 'Text Key to request a fresh link.';
         els.invalid.hidden = false;
         return;
       }

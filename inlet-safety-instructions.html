@@ -721,7 +721,8 @@ body {
   line-height: 1.4;
 }
 
-@media screen and (max-width: 600px) {
+.page[aria-label="Compatibility and ownership"] .eyebrow { color: var(--navy); }
+@media screen and (max-width: 864px) {
   body {
     padding: 12px;
   }
@@ -781,9 +782,9 @@ body {
     font-size: clamp(24px, 8vw, 30px);
   }
 
-  .hero-image {
-    min-height: 148px;
-  }
+  .page[aria-label="Operating sequence"] .hero { display: contents; }
+  .page[aria-label="Operating sequence"] .hero-copy { background: var(--navy); color: white; }
+  .page[aria-label="Operating sequence"] .hero-image { display: none; }
 
   .hero-image::after {
     background: linear-gradient(180deg, var(--navy) 0%, rgba(11, 31, 59, .15) 35%, rgba(11, 31, 59, 0) 68%);
@@ -821,7 +822,7 @@ body {
   }
 
   .never-list {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 
   .page-footer {
@@ -853,7 +854,15 @@ body {
   }
 }
 
+@media screen {
+  .first-use-link a {display:inline-flex;align-items:center;min-height:44px;color:var(--navy);font-weight:700}
+}
+@media screen and (max-width:864px) {
+  .page :is(p,li,.shutdown-step,.never-item,.energized-warning,.check-row,.step h3,.capacity-note,.scope-boundary,.check-row strong,.never-title,.shutdown-head,.support-list strong,.eyebrow) {font-size:16px;line-height:1.45}
+  .page :is(.step,.shutdown-step,.never-item,.check-row) {height:auto;overflow-wrap:anywhere}
+}
 @media print {
+  .first-use-link {display:none}
   body {
     padding: 0;
     background: #fff;
@@ -902,7 +911,7 @@ body {
 </head>
 <body>
 
-<div class="toolbar" aria-label="Document controls">
+<div class="toolbar" role="region" aria-label="Document controls">
   <div class="toolbar-copy">Full owner guide, designed to print or keep on your phone.</div>
   <div class="toolbar-actions">
     <button class="close" type="button" onclick="window.close()">Close</button>
@@ -957,6 +966,7 @@ body {
       </div>
     </div>
 
+    <p class="first-use-link"><a href="#before-first-use">First time? Check compatibility before step 1.</a></p>
     <div class="sequence">
       <div class="section-heading">
         <h2>Connecting during an outage</h2>
@@ -1053,7 +1063,7 @@ body {
     <h1 class="page-two-title">Generator compatibility and service scope</h1>
     <p class="page-two-subtitle">BPP installs and supports the house-side inlet, interlock, and wiring. Your portable generator is separate equipment.</p>
 
-    <section class="confirm-panel">
+    <section id="before-first-use" class="confirm-panel">
       <div class="confirm-image">
         <img src="assets/images/work-panel-interlock.jpg" alt="Installed inlet and panel interlock equipment">
       </div>

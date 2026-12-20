@@ -69,6 +69,10 @@ a:focus-visible{outline:3px solid #1464c0;outline-offset:3px}
   .section h2{font-size:18px}
   .section p,.section ul li{font-size:14px}
 }
+@media (max-width: 380px) {
+  .header .w {flex-direction:column;align-items:flex-start;gap:6px}
+  a[href^="mailto:"] {overflow-wrap:normal;word-break:normal;font-size:14px}
+}
 </style>
 
 <meta property="og:type" content="website">
@@ -91,20 +95,20 @@ a:focus-visible{outline:3px solid #1464c0;outline-offset:3px}
 </head>
 <body>
 
-<header class="header">
+<header class="header" role="banner">
   <div class="w">
     <a href="/"><img src="assets/images/logo-main.png" alt="Backup Power Pro"></a>
     <span class="hdr-ke">by Key Electric</span>
   </div>
 </header>
 
-<section class="hero">
+<section class="hero" aria-labelledby="page-title">
   <div class="w">
     <p class="hero-label">Legal</p>
-    <h1>Terms &amp; Conditions</h1>
+    <h1 id="page-title">Terms &amp; Conditions</h1>
     <div class="hero-meta">
       <span>Backup Power Pro, a service of Key Electric, LLC</span>
-      <span>Last updated: October 16, 2026</span>
+      <span>Last updated: December 19, 2026</span>
     </div>
   </div>
 </section>
@@ -160,9 +164,9 @@ a:focus-visible{outline:3px solid #1464c0;outline-offset:3px}
 
     <div class="section">
       <h2>5. Warranty</h2>
-      <p>All installations include a <strong>1-year workmanship warranty</strong>. If any issue arises from our installation work within one year of completion, we will return and correct it at no charge.</p>
+      <p>New installations include a <strong>one-year warranty on BPP-supplied parts and installation workmanship</strong>. If a part we supply fails or an issue arises from our installation work within one year of completion, we will return and correct it at no charge.</p>
       <ul>
-        <li>This warranty covers workmanship only, not equipment failure, damage caused by misuse, or acts of nature.</li>
+        <li>The warranty excludes equipment we did not supply, damage caused by misuse, and acts of nature.</li>
         <li>Warranty is void if the installation is modified by anyone other than Backup Power Pro or Key Electric, LLC.</li>
         <li>To make a warranty claim, contact us at <a href="mailto:key@backuppowerpro.com">key@backuppowerpro.com</a> or <a href="tel:8648637800">(864) 863-7800</a> within the warranty period.</li>
       </ul>
@@ -170,7 +174,7 @@ a:focus-visible{outline:3px solid #1464c0;outline-offset:3px}
 
     <div class="section">
       <h2>6. Generator Compatibility</h2>
-      <p>Our installation is designed for portable generators with a 240V, 30-amp or 50-amp outlet (NEMA L14-30 or L14-50). It is your responsibility to confirm your generator is compatible before scheduling. We are not responsible for damage caused by connecting an incompatible generator.</p>
+      <p>Our installation is designed for portable generators with a 240V, 30-amp or 50-amp outlet (NEMA L14-30R or 14-50R). It is your responsibility to confirm your generator is compatible before scheduling. We are not responsible for damage caused by connecting an incompatible generator.</p>
     </div>
 
     <div class="section">

@@ -89,6 +89,10 @@ html{background:#fafbfc}body{width:calc(100% - 32px);max-width:760px;margin:24px
 }
 
 /* Make the accessible reading option discoverable without adding another button. */
+.intro .downloads{justify-content:center}
+.guide-page .text-reading-option{min-height:44px;display:flex;justify-content:center;align-items:center}
+@media (min-width: 769px){.guide-page .text-reading-option{display:none}}
+td{font-variant-numeric:tabular-nums}
 .intro .text-reading-option{display:flex;align-items:center;justify-content:center;min-height:44px;width:fit-content;margin:4px auto 0;padding:8px 12px;color:#0b1f3b;font-size:15px;font-weight:600;line-height:1.4;text-decoration:underline;text-underline-offset:3px}
 .intro .text-reading-option:focus-visible{outline:3px solid #2d69ad;outline-offset:3px;border-radius:4px}
 .intro .text-reading-option+.micro{margin-top:4px;text-align:center}

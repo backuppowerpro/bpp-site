@@ -82,15 +82,27 @@
   Referrer-Policy: no-referrer
 
 /pre-read
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
 
 /pre-read.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
 
 /sub-job/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
 
 /subs/apply/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
 
 /unsubscribe/*
@@ -154,4 +166,10 @@
   X-Robots-Tag: noindex, nofollow
 
 /walk-v2/thankyou
+  X-Robots-Tag: noindex, nofollow
+
+/crm/v3/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow

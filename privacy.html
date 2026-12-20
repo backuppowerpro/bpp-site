@@ -115,6 +115,10 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
 .footer-links{flex-wrap:wrap}
 .header .w{flex-wrap:wrap;row-gap:6px}
 .footer-links a,.header a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+@media (max-width: 380px) {
+  .header .w {flex-direction:column;align-items:flex-start;gap:6px}
+  a[href^="mailto:"] {overflow-wrap:normal;word-break:normal;font-size:14px}
+}
 </style>
 
 <link rel="stylesheet" href="/assets/css/bpp-pointer-focus.css?v=0cea2c5cbadc"><script src="/assets/js/bpp-pointer-focus.js?v=962939026601"></script>
@@ -128,10 +132,10 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
   </div>
 </header>
 
-<section class="hero">
+<section class="hero" aria-labelledby="page-title">
   <div class="w">
     <p class="hero-label">Legal</p>
-    <h1>Privacy Policy</h1>
+    <h1 id="page-title">Privacy Policy</h1>
     <div class="hero-meta">
       <span>Key Electric LLC d/b/a Backup Power Pro</span>
       <span>Last updated: October 16, 2026</span>
@@ -143,7 +147,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
   <div class="w">
 
     <section class="section">
-      <p>Backup Power Pro is Key Electric LLC doing business as Backup Power Pro. This policy explains how we use information from the Quote Walk, related customer communications and project records. Contact <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a> about privacy questions or requests.</p>
+      <p>Backup Power Pro is Key Electric LLC doing business as Backup Power Pro. This policy explains how we use information from the Quote Walk, related customer communications and project records. Contact <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a> about privacy questions or requests.</p>
     </section>
 
     <section class="section">
@@ -154,7 +158,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
 
     <section class="section">
       <h2>2. Text messages and photos</h2>
-      <p>You can choose whether to receive texts from Backup Power Pro about your requested quote and installation. These may include a setup-photo request, proposal questions, scheduling and project updates. Some project messages may be automated. Message frequency varies with your project. Message and data rates may apply. Reply STOP to stop texts. Reply HELP for text-message information. For assistance with your request or project, email <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a>. Text consent is not required to buy our services.</p>
+      <p>You can choose whether to receive texts from Backup Power Pro about your requested quote and installation. These may include a setup-photo request, proposal questions, scheduling and project updates. Some project messages may be automated. Message frequency varies with your project. Message and data rates may apply. Reply STOP to stop texts. Reply HELP for text-message information. For assistance with your request or project, email <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a>. Text consent is not required to buy our services.</p>
       <p>Text permission applies to Backup Power Pro and this subject. It does not grant permission for unrelated promotional messages or another brand's marketing, including Key Electric marketing. We do not sell or transfer SMS opt-in choices or consent records to others for their own promotional messaging. Service providers may process these records to deliver our messages and support consent verification. The advertising use of contact identifiers is described separately below.</p>
       <section id="photo-uploads" aria-labelledby="photo-uploads-title" tabindex="-1" data-photo-privacy-version="bpp-media-privacy-2026-10-15-v2">
         <h3 id="photo-uploads-title">Photo and video uploads for your quote</h3>
@@ -170,7 +174,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
         <p>We record your affirmative upload action with this upload-policy version and a server-recorded time. Uploading does not choose email or text-message permission; those choices remain separate and optional.</p>
         <p>If you cannot safely provide a photo or need help uploading, call <a href="tel:+18648637800">(864) 863-7800</a> for help with your quote.</p>
       </section>
-      <p>Additional setup photos may be requested by text after submission. Twilio handles text messages and their attachments. We save message and image copies in our business systems so Key can review your setup and keep the project record. To ask about a quote without texts, email <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a>.</p>
+      <p>Additional setup photos may be requested by text after submission. Twilio handles text messages and their attachments. We save message and image copies in our business systems so Key can review your setup and keep the project record. To ask about a quote without texts, email <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a>.</p>
     </section>
 
     <section class="section">
@@ -207,7 +211,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
     <section class="section">
       <h2>6. Retention and your choices</h2>
       <p>We keep information according to the purpose for which it was collected, ongoing service needs, consent and withdrawal evidence, and applicable recordkeeping obligations. Different records may need different retention. A project, legal obligation or dispute may require us to retain some information after a deletion request.</p>
-      <p>Contact <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a> to ask what information we hold, request a correction or deletion, or raise a privacy concern. We may need to verify that a request concerns your information. We will explain any information we must keep and the reason. You can withdraw text consent by replying STOP without deleting the underlying project record.</p>
+      <p>Contact <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a> to ask what information we hold, request a correction or deletion, or raise a privacy concern. We may need to verify that a request concerns your information. We will explain any information we must keep and the reason. You can withdraw text consent by replying STOP without deleting the underlying project record.</p>
     </section>
 
     <section class="section">
@@ -218,7 +222,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
     <div class="contact-box">
       <h3>Privacy questions</h3>
       <p>Contact us with a privacy question or a request about your information.<br>
-      Email: <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network@gmail.com</a><br>
+      Email: <a href="mailto:backuppowerpro.network@gmail.com">backuppowerpro.network<wbr>@gmail.com</a><br>
       Key Electric LLC d/b/a Backup Power Pro</p>
     </div>
 

@@ -124,7 +124,7 @@ function CustomerPhotosCard({ contact, bare = false }) {
 }
 
 function CustomerPhotoTile({ photo, contactId }) {
-  const media = window.BPPPrivateMedia.useSource(safeMediaUrl(photo.url), contactId);
+  const media = window.BPPPrivateMedia.useSource(safeMediaUrl(window.BPPPrivateMedia.recordMedia(photo).url), contactId);
   return (
     <a href={media.url || undefined} target="_blank" rel="noopener noreferrer"
        style={{ position:'relative', display:'block', aspectRatio:'1', borderRadius:10, overflow:'hidden', background:'#F4F6F9' }}>

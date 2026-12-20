@@ -814,6 +814,7 @@
   }
   function canContinuePendingArea(state) {
     return state.intake_contract === GUIDED_JOURNEY_VERSION
+      && Array.isArray(state.blockers) && state.blockers.indexOf('service_area') === -1
       && state.service_area_status === 'unconfirmed'
       && state.service_area_pending_review === true
       && state.service_area_policy === 'bpp-seven-counties-2026-11-11-v1';

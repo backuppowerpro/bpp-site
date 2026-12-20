@@ -39,7 +39,7 @@
       const response = await root.fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'read_private_media', token, contactId: options.contactId, photoId }),
-        cache: 'no-store', credentials: 'omit', signal: options.signal,
+        cache: 'no-store', credentials: 'omit', redirect: 'error', signal: options.signal,
       });
       if (!response.ok) throw new Error('Photo unavailable');
       blob = await response.blob();
@@ -55,7 +55,7 @@
       const response = await root.fetch(crm.__url + '/functions/v1/get-recording', {
         method: 'POST', headers: { 'Content-Type': 'application/json', apikey: crm.__anonKey, Authorization: 'Bearer ' + accessToken },
         body: JSON.stringify({ action: 'read_private_media', contact_id: options.contactId, media_id: mediaId }),
-        cache: 'no-store', credentials: 'omit', signal: options.signal,
+        cache: 'no-store', credentials: 'omit', redirect: 'error', signal: options.signal,
       });
       if (!response.ok) throw new Error('Photo unavailable');
       blob = await response.blob();
@@ -97,6 +97,146 @@
     }
     return result.value === value && result.contactId === contactId ? result : { url: '', failed: false };
   }
+  const threadImageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic']);
+  const legacyMmsPrefix = '/storage/v1/object/public/message-media/mms/';
+  const legacyBucketPrefix = '/storage/v1/object/public/message-media/';
+  function legacyObject(value) {
+    if (!value || parse(value)) return false;
+    try {
+      return decodeURIComponent(new URL(value).pathname).replace(/\/{2,}/g, '/').startsWith(legacyBucketPrefix);
+    } catch (_) { return false; }
+  }
+  // Never send an old URL to the reader. The service requires its frozen
+  // row ID and the same contact, current source binding and sealed copy.
+  function recordMedia(row) {
+    if (!legacyObject(row?.url)) return row;
+    return { ...row, url: uuid.test(row.id) ? 'bpp-private-media:v1:' + row.id : '',
+      storage_path: null, thumbnailUrl: null };
+  }
+  function threadMmsPhoto(attachment, messageId) {
+    const mimeType = String(attachment?.content_type || '').toLowerCase();
+    if (!mimeType.startsWith('image/') || String(attachment?.message_id || '') !== String(messageId || '')) {
+      return { kind: 'unavailable' };
+    }
+    let source;
+    try { source = new URL(attachment.source_url); } catch (_) {}
+    // The old path always made a public URL when a stored copy was supplied.
+    // Authoritative photo rows now go only by ID; no source-URL downgrade.
+    if (attachment.protected === true || attachment.storage_path || source?.pathname.startsWith(legacyMmsPrefix)) {
+      if (!uuid.test(attachment.id || '') || !uuid.test(messageId || '') || !threadImageTypes.has(mimeType)
+          || !Number.isInteger(attachment.size_bytes) || attachment.size_bytes < 1
+          || attachment.size_bytes > 6 * 1024 * 1024) return { kind: 'unavailable' };
+      return { kind: 'protected', id: attachment.id, messageId, mimeType, byteCount: attachment.size_bytes };
+    }
+    const host = source?.hostname.toLowerCase();
+    if (source?.protocol === 'https:' && !source.username && !source.password && host !== 'api.twilio.com'
+        && (host.endsWith('.twilio.com') || host.endsWith('.supabase.co'))) return { kind: 'external', url: source.href };
+    return { kind: 'unavailable' };
+  }
+
+  function knownThreadMmsPublicURL(reference) {
+    try {
+      const url = new URL(reference);
+      if (url.protocol !== 'https:') return false;
+      const path = url.pathname;
+      if (path.startsWith(legacyMmsPrefix)) return true;
+      return decodeURIComponent(path).replace(/\/{2,}/g, '/').startsWith(legacyMmsPrefix);
+    } catch (_) { return true; }
+  }
+
+  // Compact and Ionic use the same projection. Never query optimistic IDs,
+  // synthetic activity rows, or a different contact's messages.
+  function useThreadMmsManifest(contactId, messages) {
+    const React = root.React;
+    const [selection, setSelection] = React.useState(null);
+    const [refresh, setRefresh] = React.useState(0);
+    const idsKey = [...new Set((messages || []).filter(m => m.contact_id === contactId && uuid.test(m.id)
+      && (m.kind === 'mms' || !m.kind || /^\[media:/i.test(m.body || ''))).map(m => m.id))].sort().join(',');
+    React.useEffect(() => {
+      const controller = new AbortController();
+      const generation = epoch;
+      const active = !!root.CRM?.authed;
+      const reset = () => { controller.abort(); setSelection(null); };
+      const ready = () => { if ((!active || controller.signal.aborted) && root.CRM?.authed) setRefresh(n => n + 1); };
+      root.addEventListener('bpp-private-media-cleared', reset);
+      root.addEventListener('crm-data-ready', ready);
+      if (idsKey && uuid.test(contactId) && active) {
+        watchAuth();
+        root.CRM.loadThreadMmsManifest(contactId, idsKey.split(','), controller.signal).then(rows => {
+          if (!controller.signal.aborted && generation === epoch) setSelection({ contactId, idsKey, rows });
+        }).catch(() => { if (!controller.signal.aborted) setSelection(null); });
+      } else setSelection(null);
+      return () => {
+        controller.abort();
+        root.removeEventListener('bpp-private-media-cleared', reset);
+        root.removeEventListener('crm-data-ready', ready);
+      };
+    }, [contactId, idsKey, refresh]);
+    return root.CRM?.authed && selection?.contactId === contactId && selection?.idsKey === idsKey
+      ? selection.rows : {};
+  }
+
+  async function resolveThreadMmsPhoto(photo, contactId, signal) {
+    const generation = epoch;
+    watchAuth();
+    const crm = root.CRM;
+    if (photo?.kind !== 'protected' || !uuid.test(contactId || '') || !crm?.authed
+        || !crm.loadThreadMmsPhoto || signal?.aborted) throw new Error('Photo unavailable');
+    const blob = await crm.loadThreadMmsPhoto(contactId, photo.id, { mimeType: photo.mimeType, byteCount: photo.byteCount, signal });
+    if (generation !== epoch || root.CRM !== crm || !crm.authed || signal?.aborted
+        || !(blob instanceof root.Blob) || blob.type !== photo.mimeType || blob.size !== photo.byteCount) throw new Error('Photo unavailable');
+    const url = root.URL.createObjectURL(blob);
+    live.add(url);
+    return { url, release() { if (live.delete(url)) root.URL.revokeObjectURL(url); } };
+  }
+
+  function useThreadMmsSource(row, contactId, messageId) {
+    const React = root.React;
+    const photo = row ? threadMmsPhoto(row, messageId) : { kind: 'unavailable' };
+    const key = photo.kind === 'protected' ? [contactId, photo.messageId, photo.id, photo.mimeType, photo.byteCount].join(':') : '';
+    const [state, setState] = React.useState(null);
+    const [reload, setReload] = React.useState(0);
+    React.useEffect(() => {
+      if (!key) return;
+      const controller = new AbortController();
+      let held;
+      const onClear = () => { controller.abort(); held?.release(); setState({ key, url: '', failed: true }); };
+      const onReady = () => { if (controller.signal.aborted && root.CRM?.authed) setReload(value => value + 1); };
+      root.addEventListener('bpp-private-media-cleared', onClear);
+      root.addEventListener('crm-data-ready', onReady);
+      setState({ key, url: '', failed: false });
+      resolveThreadMmsPhoto(photo, contactId, controller.signal).then(resource => {
+        if (controller.signal.aborted) resource.release();
+        else { held = resource; setState({ key, url: resource.url, failed: false }); }
+      }).catch(() => { if (!controller.signal.aborted) setState({ key, url: '', failed: true }); });
+      return () => {
+        controller.abort();
+        held?.release();
+        root.removeEventListener('bpp-private-media-cleared', onClear);
+        root.removeEventListener('crm-data-ready', onReady);
+      };
+    }, [key, reload]);
+    if (photo.kind === 'external') return { url: photo.url, failed: false, restricted: false };
+    if (!key) return { url: '', failed: true, restricted: false };
+    return state?.key === key ? { ...state, restricted: true } : { url: '', failed: false, restricted: true };
+  }
+
+  function ThreadMmsViewer({ url, onClose }) {
+    const h = root.React.createElement;
+    const content = h('div', {
+      role: 'dialog', 'aria-modal': true, 'aria-label': 'Texted photo',
+      onKeyDown: event => { if (event.key === 'Escape') onClose(); },
+      style: { position: 'fixed', inset: 0, zIndex: 4000, display: 'grid', placeItems: 'center', background: '#0b1f3bee' },
+    }, h('button', {
+      autoFocus: true, type: 'button', onClick: onClose,
+      style: { position: 'absolute', top: 16, right: 16, minHeight: 44, padding: '0 14px' },
+    }, 'Close photo'), h('img', {
+      src: url, alt: 'Texted photo', style: { maxWidth: '95vw', maxHeight: '80vh', objectFit: 'contain' },
+    }));
+    return root.ReactDOM?.createPortal ? root.ReactDOM.createPortal(content, root.document.body) : content;
+  }
+
   root.addEventListener?.('pagehide', clear);
-  root.BPPPrivateMedia = Object.freeze({ parse, resolve, clear, useSource });
+  root.BPPPrivateMedia = Object.freeze({ parse, resolve, clear, useSource, threadMmsPhoto, knownThreadMmsPublicURL, useThreadMmsManifest, legacyObject, recordMedia,
+    resolveThreadMmsPhoto, useThreadMmsSource, ThreadMmsViewer });
 })(window);

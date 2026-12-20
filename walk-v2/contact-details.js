@@ -263,6 +263,11 @@
   var cta = main.querySelector('[data-cta]');
   var ctaLabelEl = cta.querySelector('[data-cta-label]');
   var ctaHint = main.querySelector('[data-cta-hint]');
+  var reviewAddress = main.querySelector('[data-review-address]');
+  if (reviewAddress) reviewAddress.addEventListener('click', function () {
+    addrIn.focus();
+    if (!addrOk() && addrIn.value.trim().length >= 3) suggest('focus');
+  });
   var submitStatus = main.querySelector('[data-submit-status]');
   var submissionInvalidInput = null;
   var nameLengthInvalid = false;
@@ -305,7 +310,7 @@
      lazy fake free-text address can no longer pass. addrValidatedValue pins the exact
      string that was validated; editing it re-invalidates. addrUnverified marks an
      escape pick so the lead can be flagged for review. */
-  var addrValidated = false, addrValidatedValue = '', addrUnverified = false;
+  var addrValidated = false, addrValidatedValue = '', addrUnverified = false, restoredAddress = '';
   var addrSvg = '<svg viewBox="0 0 16 16"><path d="M8 14s4.5-4 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 10 8 14 8 14z"></path><circle cx="8" cy="6.5" r="1.6"></circle></svg>';
   var addrEditSvg = '<svg viewBox="0 0 16 16"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z"></path></svg>';
   function fitDropToViewport() {
@@ -346,7 +351,6 @@
     viewportFitTimer = null;
     lastDropSignature = '';
     activeOption = -1;
-    addrIn.setAttribute('aria-expanded', 'false');
     addrIn.removeAttribute('aria-activedescendant');
     drop.classList.remove('open'); drop.innerHTML = ''; drop.style.maxHeight = ''; drop.style.top = ''; drop.style.bottom = '';
   }
@@ -392,7 +396,6 @@
       option.setAttribute('aria-selected', 'false');
       option.tabIndex = -1;
     });
-    addrIn.setAttribute('aria-expanded', 'true');
     addressAnnouncement.textContent = String(drop.querySelectorAll('.addr-opt').length) + ' address options available. Use the arrow keys to choose.';
     drop.classList.add('open');
     requestAnimationFrame(fitDropToViewport);
@@ -667,7 +670,10 @@
     if (emailRequired() && !emailIn.value.trim()) return 'Add your email to continue.';
     if (emailRequired() && !normalizedEmail(emailIn.value)) return 'Enter an email like you@example.com.';
     if (addrIn.value.trim().length < 3) return 'Add your address to continue.';
-    if (!addrLooksReady()) return "Choose your address, or use My address isn't listed.";;
+    if (!addrLooksReady() && restoredAddress === addrIn.value.trim()) {
+      return "We saved your details. Tap Home address and select your address again, or choose My address isn't listed.";
+    }
+    if (!addrLooksReady()) return "Choose your address, or use My address isn't listed.";
     return '';
   }
   function sizeAddrBox() {
@@ -742,6 +748,7 @@
     var nextSubmitLabel = options.submitLabel || 'See my estimate';
     if (ctaLabelEl.textContent !== nextSubmitLabel) ctaLabelEl.textContent = nextSubmitLabel;
     var ready = part1Done();
+    if (reviewAddress) reviewAddress.hidden = !restoredAddress || addrLooksReady() || restoredAddress !== addrIn.value.trim();
     cta.disabled = submitting || !ready || Boolean(options.canSubmit && !options.canSubmit());
     if (ready && !submitting) closeDrop();
     if (unconfirmedAddressNote) {
@@ -751,6 +758,10 @@
       var begun = nameIn.value.trim() || phoneIn.value.trim() || (emailIn && emailIn.value.trim()) || addrIn.value.trim();
       var hasSpecificError = phoneField.classList.contains('has-error') || emailField && emailField.classList.contains('has-error');
       if (!ready && !submitting && begun && !hasSpecificError) { ctaHint.textContent = missingMsg(); ctaHint.style.display = ''; }
+      else if (ready && !submitting && cta.disabled) {
+        ctaHint.textContent = 'Check the estimate and photo steps above before continuing.';
+        ctaHint.style.display = '';
+      }
       else { ctaHint.style.display = 'none'; }
     }
   }
@@ -1394,6 +1405,7 @@
       if (emailIn && typeof value.email === 'string') hydrateKnownField(emailIn, 'email', value.email);
       if (hydrateKnownField(addrIn, 'address', value.address)) {
         var needsAddressConfirmation = hydrationOptions && hydrationOptions.requiresAddressConfirmation === true;
+        restoredAddress = needsAddressConfirmation ? addrIn.value.trim() : '';
         addrValidated = !needsAddressConfirmation && Boolean(addrIn.value.trim());
         addrValidatedValue = addrValidated ? addrIn.value.trim() : '';
         var areaState = value.quote_walk_v2 || value;

@@ -36,16 +36,16 @@ function SignInGate() {
   };
 
   return (
-    <div style={{ height:'100dvh', display:'flex', alignItems:'center', justifyContent:'center', background:'#f4f6f9', fontFamily:'DM Sans', padding:24 }}>
+    <main style={{ height:'100dvh', overflowY:'auto', display:'flex', alignItems:'center', justifyContent:'center', background:'#f4f6f9', fontFamily:'DM Sans', padding:24 }}>
       <form onSubmit={submit} style={{
         background:'white', border:'1px solid rgba(11,31,59,0.10)', borderRadius:12,
         padding:'28px 24px', maxWidth:360, width:'100%',
         boxShadow:'0 8px 24px rgba(11,31,59,0.06)',
         display:'flex', flexDirection:'column', gap:14,
       }}>
-        <div style={{ textAlign:'center', fontSize:22, fontWeight:700, color:'#0b1f3b', marginBottom:4 }}>
+        <h1 style={{ margin:0, textAlign:'center', fontSize:22, fontWeight:700, color:'#0b1f3b', marginBottom:4 }}>
           BPP CRM
-        </div>
+        </h1>
         <div style={{ textAlign:'center', fontSize:13, color:'#6B7280', marginBottom:6 }}>
           Sign in to continue
         </div>
@@ -61,7 +61,7 @@ function SignInGate() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={busy}
-            style={{ height:44, padding:'0 12px', border:'1.5px solid #EBEBEA', borderRadius:8, fontSize:16, color:'#0b1f3b', outline:'none', fontFamily:'inherit', background:'white' }}
+            style={{ height:44, padding:'0 12px', border:'1.5px solid #6b7280', borderRadius:8, fontSize:16, color:'#0b1f3b', outlineOffset:3, fontFamily:'inherit', background:'white' }}
           />
         </label>
         <label style={{ display:'flex', flexDirection:'column', gap:6 }}>
@@ -72,11 +72,11 @@ function SignInGate() {
             value={pw}
             onChange={(e) => setPw(e.target.value)}
             disabled={busy}
-            style={{ height:44, padding:'0 12px', border:'1.5px solid #EBEBEA', borderRadius:8, fontSize:16, color:'#0b1f3b', outline:'none', fontFamily:'inherit', background:'white' }}
+            style={{ height:44, padding:'0 12px', border:'1.5px solid #6b7280', borderRadius:8, fontSize:16, color:'#0b1f3b', outlineOffset:3, fontFamily:'inherit', background:'white' }}
           />
         </label>
         {err && (
-          <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#991B1B', padding:'8px 12px', borderRadius:8, fontSize:12 }}>
+          <div role="alert" style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#991B1B', padding:'8px 12px', borderRadius:8, fontSize:12 }}>
             {err}
           </div>
         )}
@@ -94,7 +94,7 @@ function SignInGate() {
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-    </div>
+    </main>
   );
 }
 

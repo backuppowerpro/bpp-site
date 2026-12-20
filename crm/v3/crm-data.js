@@ -1477,6 +1477,98 @@ async function loadGuidedQuoteWalkPhoto(contactId, mediaId, textPhoto = false) {
   return blob;
 }
 
+// Chat-thread MMS only. Gallery, Quote Walk, file/URL-only history and sending retain their contracts.
+async function loadThreadMmsPhoto(contactId, attachmentId, { mimeType, byteCount, signal } = {}) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const imageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic'];
+  const deny = () => new Error('Photo unavailable');
+  const generation = __authGeneration;
+  const operator = __verifiedOperator;
+  const db = window.CRM?.__db;
+  const current = () => !signal?.aborted && __operatorLeaseCurrent(generation)
+    && __verifiedOperator === operator && window.CRM?.__db === db;
+  if (!uuid.test(contactId || '') || !uuid.test(attachmentId || '') || !imageTypes.includes(mimeType)
+      || !Number.isInteger(byteCount) || byteCount < 1 || byteCount > 6 * 1024 * 1024
+      || !current() || !operator || !db?.auth?.getSession) throw deny();
+  const auth = await db.auth.getSession();
+  const session = auth?.data?.session;
+  const liveSession = () => current() && Number.isFinite(session?.expires_at) && session.expires_at * 1000 > Date.now();
+  if (!liveSession() || auth?.error || session.user?.id !== operator.id
+      || !operator.accessToken || session.access_token !== operator.accessToken) throw deny();
+
+  const endpoint = new URL('/functions/v1/get-recording', SUPABASE_URL).href;
+  const response = await fetch(endpoint, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + operator.accessToken,
+      apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'read_message_attachment', attachment_id: attachmentId, contact_id: contactId }),
+    cache: 'no-store', credentials: 'omit', redirect: 'error', signal,
+  });
+  const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+  const noStore = response.headers.get('Cache-Control')?.split(',').some(value => value.trim().toLowerCase() === 'no-store');
+  if (!liveSession() || response.status !== 200 || response.url !== endpoint || response.redirected
+      || response.headers.has('Location') || !noStore || type !== mimeType
+      || Number(response.headers.get('Content-Length')) !== byteCount || !response.body) {
+    try { await response.body?.cancel(); } catch (_) {}
+    throw deny();
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0, complete = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (!liveSession()) throw deny();
+      if (done) { complete = true; break; }
+      if (!value || value.byteLength > byteCount - total) throw deny();
+      chunks.push(value); total += value.byteLength;
+    }
+  } finally {
+    if (!complete) { try { await reader.cancel(); } catch (_) {} }
+    reader.releaseLock();
+  }
+  if (!liveSession() || total !== byteCount) throw deny();
+  return new Blob(chunks, { type });
+}
+
+// Narrow read model: only IDs and immutable display metadata cross the
+// boundary. The function checks the current operator and every message's
+// contact. Never fall back to table SELECT or a storage URL on failure.
+async function loadThreadMmsManifest(contactId, ids, signal) {
+  const method = 'bpp_operator_thread_attachment_manifest_v1';
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const generation = __authGeneration;
+  const operator = __verifiedOperator;
+  const db = window.CRM?.__db;
+  const current = () => !signal?.aborted && !!window.CRM?.authed && __operatorLeaseCurrent(generation)
+    && __verifiedOperator === operator && window.CRM?.__db === db;
+  const deny = () => new Error('Photos unavailable');
+  if (!current() || !db?.rpc || !uuid.test(contactId) || !Array.isArray(ids)
+      || !ids.length || ids.some(id => typeof id !== 'string' || !uuid.test(id))) throw deny();
+  const wanted = [...new Set(ids)];
+  const seen = new Set();
+  const rows = Object.create(null);
+  // Sequential batches bound the load for long archived threads.
+  for (let i = 0; i < wanted.length; i += 100) {
+    if (!current()) throw deny();
+    const batch = wanted.slice(i, i + 100);
+    const request = db.rpc(method, { p_contact_id: contactId, p_message_ids: batch });
+    const { data, error } = await (signal ? request.abortSignal(signal) : request);
+    if (!current() || error || data?.schema !== method || data.contact_id !== contactId
+        || !Array.isArray(data.attachments) || data.attachments.length > 500) throw deny();
+    for (const a of data.attachments) {
+      if (a?.protected !== true || typeof a.replaces_legacy_marker !== 'boolean'
+          || typeof a.id !== 'string' || !uuid.test(a.id) || seen.has(a.id)
+          || !batch.includes(a.message_id) || !['image/jpeg','image/png','image/gif','image/webp','image/heic'].includes(a.content_type)
+          || !Number.isInteger(a.size_bytes) || a.size_bytes < 1 || a.size_bytes > 6 * 1024 * 1024) throw deny();
+      seen.add(a.id);
+      (rows[a.message_id] ||= []).push({ id: a.id, message_id: a.message_id, protected: true,
+        content_type: a.content_type, size_bytes: a.size_bytes, replaces_legacy_marker: a.replaces_legacy_marker });
+    }
+  }
+  return rows;
+}
+
 // ── Quote Desk (lead → firm quote speed, 2026-07-13) ───────────────────
 // Walk shows a ballpark RANGE; Key still texts the FIRM number by hand.
 // These helpers draft the SMS + feed draft proposals from walk / pre-read
@@ -2783,6 +2875,8 @@ window.CRM = {
   claimQuoteWalkV2Handoff,
   reviewGuidedQuoteWalkPhotos,
   loadGuidedQuoteWalkPhoto,
+  loadThreadMmsPhoto,
+  loadThreadMmsManifest,
   quoteWalkV2ReceiptVerdict,
   quoteWalkV2QuoteDeskState,
   quoteWalkV2ReceiptMode,
