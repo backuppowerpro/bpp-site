@@ -173,3 +173,13 @@
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
+
+/review
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'sha256-YgxOAjY13KfHv5RLF8fIOK4gpr1fA4zhQaCYmCY3zU0='; style-src 'sha256-LmZUEY9VNIv1ExObFmC1F5PUtr5vXAuZkVWA7o3WuS0='; img-src 'self'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+
+/review/*
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'sha256-YgxOAjY13KfHv5RLF8fIOK4gpr1fA4zhQaCYmCY3zU0='; style-src 'sha256-LmZUEY9VNIv1ExObFmC1F5PUtr5vXAuZkVWA7o3WuS0='; img-src 'self'
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
