@@ -14,14 +14,14 @@
 
 
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://connect.facebook.net 'sha256-SstPD6Q2nILKP0d2vs09XuBziw1MNHG0qwONE6Imwoo=' 'sha256-TSf9hPr43r9T9eJr1YlgW7NyDImqpOyAsfxnE3OQYwY=' 'sha256-CAFqeijvREI7QAkBV9/abYqXpIXWR1XBTsX3IhpHF8Q='; script-src-attr 'none'; style-src 'self'; style-src-elem 'self' 'sha256-5Qh9GlhbF6Y9jQlpGwImmnNa2C9HCNu5g1k0kUTeO+8='; style-src-attr 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://www.facebook.com; connect-src 'self' https://reowtzedjflwmlptupbk.supabase.co https://www.facebook.com; worker-src 'self' blob:; media-src 'self' blob: data:; form-action 'self'; frame-src 'none'; manifest-src 'self'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://connect.facebook.net 'sha256-2XyCQ/gABTvOGZ/XophQ959yqxfnnKJ9WJslp4j3FdY=' 'sha256-FqrpD5PMyoTzUasqxtyr61rmO4zIMRCEm07QteLltqI=' 'sha256-sKYSFIO9c2Kh62Z+TE7w4FR2VD5+6zq6wZutaJXqxVA='; script-src-attr 'none'; style-src 'self'; style-src-elem 'self' 'sha256-5Qh9GlhbF6Y9jQlpGwImmnNa2C9HCNu5g1k0kUTeO+8='; style-src-attr 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://www.facebook.com; connect-src 'self' https://reowtzedjflwmlptupbk.supabase.co https://www.facebook.com; worker-src 'self' blob:; media-src 'self' blob: data:; form-action 'self'; frame-src 'none'; manifest-src 'self'; upgrade-insecure-requests" />
 <script src="/walk-v2/token-bootstrap.js?v=e257fb84c862"></script>
 <link rel="stylesheet" href="/walk-v2/estimate-loading.css?v=a6740fdd0f09" />
 
-<link rel="stylesheet" href="/assets/css/bpp-pointer-focus.css?v=0cea2c5cbadc"><script src="/assets/js/bpp-pointer-focus.js?v=962939026601"></script>
-<script src="/walk-v2/estimate-loading.js?v=366b529612d9"></script>
-<script src="/walk-v2/entry-analytics.js?v=86bc71f313ec"></script>
-<script src="/walk-v2/meta-pixel.js?v=c0314ed97b30"></script>
+<link rel="stylesheet" href="/assets/css/bpp-pointer-focus.css?v=0cea2c5cbadc"><script src="/assets/js/bpp-pointer-focus.js?v=c32b86462ed3"></script>
+<script src="/walk-v2/estimate-loading.js?v=87b991e26fba"></script>
+<script src="/walk-v2/entry-analytics.js?v=939529a61750"></script>
+<script src="/walk-v2/meta-pixel.js?v=7953a782b188"></script>
 <script src="/walk-v2/no-js-bootstrap.js?v=3ef9fc17b297"></script>
 <script>/* Entry mode + dynamic hero (Key 2026-07-01 / 2026-07-13 / paid fast lane 2026-07-13):
    src=home -> home hero
@@ -40,8 +40,17 @@
     else if (/^city_/.test(src)) mode = 'city';
     else if (src === 'meta' || src === 'google' || src === 'lp' || paidClick) mode = 'paid';
     /* Same rules as attribution() below so local channel + CRM lead_channel agree. */
+    var medium = (p.get('utm_medium') || '').toLowerCase();
+    var tagged = (!src || src === 'home') && p.getAll('src').length <= 1
+      && p.getAll('utm_source').length === 1 && p.getAll('utm_medium').length === 1
+      && !Array.from(p.keys()).some(function (key) {
+        return /^(?:t|preview|analytics_test|fbclid|gclid|gbraid|wbraid)$/i.test(key)
+          || (key !== key.toLowerCase() && /^(?:src|utm_source|utm_medium)$/i.test(key));
+      });
     if (p.get('fbclid') || us === 'meta' || us === 'facebook' || us === 'instagram' || src === 'meta' || src === 'lp') ch = 'meta';
     else if (p.get('gclid') || p.get('gbraid') || p.get('wbraid') || (us === 'google' && /cpc|ppc|paid/.test((p.get('utm_medium') || '').toLowerCase())) || src === 'google') ch = 'google';
+    else if (tagged && us === 'press1' && medium === 'sms') ch = 'press_1';
+    else if (tagged && us === 'tv' && medium === 'qr') ch = 'tv';
     else if (us) ch = (/google|bing|yahoo|duckduckgo/.test(us) ? 'organic' : (/fb|facebook|insta|meta|tiktok|linkedin|youtube|snap/.test(us) ? 'social' : 'referral'));
     else if (/^city_/.test(src) || src === 'city-hub') ch = 'local';
     else if (src === 'quote') ch = 'get-quote';
@@ -55,7 +64,7 @@
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>Portable Generator Home Hookups in Upstate SC | Backup Power Pro</title>
-<meta name="description" content="Generator inlet and interlock installation requests in South Carolina. Share your setup online for an estimate and photo review by Key Goodson." />
+<meta name="description" content="Generator inlet and interlock installation requests in South Carolina. Share your setup online for a price range and personal photo review by Key Goodson." />
 <meta name="theme-color" content="#fafbfc" />
 <link rel="canonical" href="https://backuppowerpro.com/walk-v2/" />
 <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
@@ -66,7 +75,7 @@
 <meta property="og:url" content="https://backuppowerpro.com/walk-v2/" />
 <meta property="og:site_name" content="Backup Power Pro" />
 <meta property="og:title" content="Generator Inlet Installation in South Carolina | Backup Power Pro" />
-<meta property="og:description" content="Generator inlet and interlock installation requests in South Carolina. Share your setup online for an estimate and photo review by Key Goodson." />
+<meta property="og:description" content="Generator inlet and interlock installation requests in South Carolina. Share your setup online for a price range and personal photo review by Key Goodson." />
 <meta property="og:image" content="https://backuppowerpro.com/og-image.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -74,7 +83,7 @@
 <meta property="og:image:alt" content="Backup Power Pro logo with a portable generator, inlet box and electrical panel." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Generator Inlet Installation in South Carolina | Backup Power Pro" />
-<meta name="twitter:description" content="Generator inlet and interlock installation requests in South Carolina. Share your setup online for an estimate and photo review by Key Goodson." />
+<meta name="twitter:description" content="Generator inlet and interlock installation requests in South Carolina. Share your setup online for a price range and personal photo review by Key Goodson." />
 <meta name="twitter:image" content="https://backuppowerpro.com/og-image.png" />
 <meta name="twitter:image:alt" content="Backup Power Pro logo with a portable generator, inlet box and electrical panel." />
 <style>
@@ -1013,16 +1022,16 @@
   }
 </style>
 <link rel="stylesheet" href="/walk-v2/no-js-recovery.css?v=3d4e0f8b92ec" />
-<link rel="stylesheet" href="/walk-v2/mobile-canvas.css?v=990f6c323954" />
+<link rel="stylesheet" href="/walk-v2/mobile-canvas.css?v=3a14f3cb59d4" />
 <link rel="stylesheet" href="/walk-v2/guided-intake.css?v=9bfb7dc15a1d" />
-<link rel="stylesheet" href="/walk-v2/guided-saved.css?v=c278c905d6cf">
+<link rel="stylesheet" href="/walk-v2/guided-saved.css?v=1813981a0765">
 <link rel="stylesheet" href="/walk-v2/initial-panel-photo.css?v=015df05b9e4e" />
 <link rel="stylesheet" href="/walk-v2/minimal-cards.css?v=50133806202a" />
 <link rel="stylesheet" href="/walk-v2/power-guide-reveal.css?v=fb281da5be45" />
 <link rel="stylesheet" href="/walk-v2/readiness-landing.css?v=755db5872d09" />
 <link rel="stylesheet" href="/walk-v2/first-phase.css?v=21e5bcfd9f58" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://backuppowerpro.com/#organization","name":"Backup Power Pro","url":"https://backuppowerpro.com/","logo":"https://backuppowerpro.com/assets/images/logo-white-v2.png"},{"@type":"WebSite","@id":"https://backuppowerpro.com/#website","url":"https://backuppowerpro.com/","name":"Backup Power Pro","publisher":{"@id":"https://backuppowerpro.com/#organization"}},{"@type":"WebPage","@id":"https://backuppowerpro.com/walk-v2/#webpage","url":"https://backuppowerpro.com/walk-v2/","name":"Generator Inlet Installation in South Carolina | Backup Power Pro","description":"Request an installation estimate for a portable generator home connection. Share your setup online for photo review by Key Goodson.","isPartOf":{"@id":"https://backuppowerpro.com/#website"},"about":{"@type":"Service","name":"Portable generator inlet and interlock installation","provider":{"@id":"https://backuppowerpro.com/#organization"}}}]}</script>
-<link rel="stylesheet" href="/assets/bpp-frame.css?v=c9bac663a129"><link rel="stylesheet" href="/walk-v2/homepage-estimate.css?v=444ea5fdea8d"></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://backuppowerpro.com/#organization","name":"Backup Power Pro","url":"https://backuppowerpro.com/","logo":"https://backuppowerpro.com/assets/images/logo-white-v2.png"},{"@type":"WebSite","@id":"https://backuppowerpro.com/#website","url":"https://backuppowerpro.com/","name":"Backup Power Pro","publisher":{"@id":"https://backuppowerpro.com/#organization"}},{"@type":"WebPage","@id":"https://backuppowerpro.com/walk-v2/#webpage","url":"https://backuppowerpro.com/walk-v2/","name":"Generator Inlet Installation in South Carolina | Backup Power Pro","description":"See your price range for a portable generator home connection. Share your setup online for photo review by Key Goodson.","isPartOf":{"@id":"https://backuppowerpro.com/#website"},"about":{"@type":"Service","name":"Portable generator inlet and interlock installation","provider":{"@id":"https://backuppowerpro.com/#organization"}}}]}</script>
+<link rel="stylesheet" href="/assets/bpp-frame.css?v=c9bac663a129"><link rel="stylesheet" href="/walk-v2/homepage-estimate.css?v=d2980c278198"></head>
 <body class="guided-walk readiness-landing-active" data-first-phase-landing>
 <div class="qw-no-js-note qw-script-recovery" role="alert">Your Quote Walk could not finish loading. Check that JavaScript is enabled, then reload.</div>
 <div class="stack"><main class="page" id="mainPage" data-screen-label="Landing page (interactive, mobile)">
@@ -1034,10 +1043,10 @@
         <div class="rl-hero-intro bpp-refresh-lead">
           <p class="bpp-refresh-area">Upstate South Carolina</p>
           <h1 id="readiness-hero-title" tabindex="-1">Connect your portable generator to your home.</h1>
-          <p class="bpp-refresh-summary">We install the connection so you can power the essentials when the power goes out.</p>
+          <p class="bpp-refresh-summary">Run essentials like your fridge and lights with one outdoor connection. No cords through the window.</p>
           <p class="bpp-refresh-rating"><img src="/img/google-g-logo.webp" width="16" height="16" alt=""><span><strong>4.9 out of 5</strong> from 100+ Google reviews</span></p>
-          <div class="rl-hero-action"><a class="rl-cta" href="#connection-heading" data-first-phase-start data-start-placement="hero">Start my online estimate<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div>
-          <p class="bpp-refresh-note">I’ll follow up personally after you submit.</p>
+          <div class="rl-hero-action"><a class="rl-cta" href="#connection-heading" data-first-phase-start data-start-placement="hero">See my price<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div>
+          <p class="bpp-refresh-note">No photos or contact details needed yet.</p>
         </div>
       </div>
     </section>
@@ -1046,11 +1055,11 @@
       <div class="bpp-story-details">
       <div class="bpp-local-story-intro"><div class="rl-rail rl-people-grid">
       <div class="rl-owner"><img src="/assets/images/key-owner-portrait-20261105-256.webp" srcset="/assets/images/key-owner-portrait-20261105-256.webp 256w, /assets/images/key-owner-portrait-20261105-512.webp 512w" sizes="160px" width="1024" height="1536" alt="Key Goodson, owner of Backup Power Pro" loading="lazy" decoding="async"><div><p class="rl-owner-label">Meet your electrician</p><h2>Key Goodson</h2><p>Owner, Backup Power Pro</p></div></div>
-      <div class="rl-owner-promise"><h2>Your project, <br>handled professionally.</h2><p>Hi, I’m Key. Getting your home ready for an outage shouldn’t mean chasing down contractors or figuring everything out on your own.</p><p>I’ll personally review your photos, prepare your proposal, and handle your installation. From the first question to the finished project, you’ll have one person to turn to.</p><p>Start with one photo of your closed panel. You’ll see an estimated range first. I’ll confirm the price in your proposal and ask if I need another photo.</p>
+      <div class="rl-owner-promise"><h2>Your project, <br>handled professionally.</h2><p>Hi, I’m Key. Getting your home ready for an outage shouldn’t mean chasing down contractors or figuring everything out on your own.</p><p>I’ll personally review your photos, prepare your proposal, and handle your installation. From the first question to the finished project, you’ll have one person to turn to.</p><p>Answer a few questions to see your price. If it fits your budget, send a panel photo and your contact details. I’ll let you know if I need another view.</p>
 
       </div>
       </div></div>
-      <div class="bpp-story-action"><a class="rl-cta" href="#connection-heading" data-first-phase-start data-start-placement="story">Start my online estimate<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div>
+      <div class="bpp-story-action"><a class="rl-cta" href="#connection-heading" data-first-phase-start data-start-placement="story">See my price<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div>
       <div class="bpp-local-proof">
         <p class="bpp-local-proof-kicker">Recommended by local homeowners</p>
         <h2 id="homeowner-proof-title"><span class="bpp-local-proof-count">100+</span> <span class="bpp-local-proof-label">local Google reviews</span></h2>
@@ -1090,7 +1099,13 @@
           <footer><a class="rl-proof-author" href="https://www.google.com/maps/reviews/@34.84991,-82.3288665,17z/data=!3m1!4b1!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT25WcWVESXdiRWxDUld4clRHWnRjM1ZyWTJ4NVJVRRAB!2m1!1s0x0:0xbf94896cd6234b5c?hl=en" target="_blank" rel="noopener noreferrer" aria-label="Read Chris Adams’s Google review: Generator inlet + interlock"><img class="rl-proof-avatar" src="/assets/images/google-reviews/chris-adams.webp" width="72" height="72" alt="" loading="lazy" decoding="async"><span><strong>Chris Adams</strong></span></a></footer>
         </article>
       </div>
-      <div class="rl-closing"><div class="rl-closing-copy"><h2>Let’s plan your home’s generator connection.</h2><p>Start your online estimate, then share your details and photos for my review and a firm quote.</p></div><a class="rl-cta" href="#connection-heading" data-first-phase-start data-start-placement="closing">Start my online estimate<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></div>
+      <div class="rl-closing">
+        <div class="rl-closing-copy"><h2>Let’s plan your home’s generator connection.</h2><p>See your price first. Then send a panel photo and your details for a proposal.</p></div>
+        <a class="rl-cta" href="#connection-heading" data-first-phase-start data-start-placement="closing">See my price<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+        <section class="bpp-landing-package" hidden>
+          <h3 class="bpp-package-label">What’s included</h3>
+        </section>
+      </div>
     </section>
   </div>
   <footer class="rl-landing-footer rl-rail bpp-policy-footer"><strong>Key Goodson, Licensed Electrician, SC Lic #2942</strong><span>Serving Greenville, Spartanburg, Pickens, Anderson, Laurens, Cherokee and Union counties in South Carolina</span><nav aria-label="Website policies"><a href="https://backuppowerpro.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a><a href="https://backuppowerpro.com/terms" target="_blank" rel="noopener noreferrer">Website/SMS Terms</a><a href="https://backuppowerpro.com/accessibility" target="_blank" rel="noopener noreferrer">Accessibility</a></nav></footer>
@@ -1111,7 +1126,7 @@
 <div class="body-grid"><div class="col-main"><div class="guided-flow form-card" data-guided-flow data-budget-estimate-flow data-sms-submit-reminder-version="bpp-pre-submit-sms-2026-10-16-v1" data-anonymous-entry="guided" hidden>
 <div class="qw-progress" data-guided-progress hidden><button type="button" class="qw-back back-btn" data-guided-back aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button><p class="qw-position" aria-current="step"><strong data-guided-position>Panel</strong></p></div>
 <div data-initial-photo-time-host></div>
-<section class="guided-screen" data-screen="connection" aria-labelledby="connection-heading" hidden><h2 role="heading" aria-level="1" id="connection-heading" tabindex="-1">Which outlets does your generator have?</h2><p class="helper">Check your generator and select only the outlets it has. Don’t guess. Your answer helps us size your connection. No generator or matching outlet? <a href="/generator-guide/" style="text-decoration:underline;text-underline-offset:3px;white-space:nowrap">Read our guide.</a></p>
+<section class="guided-screen" data-screen="connection" aria-labelledby="connection-heading" hidden><h2 role="heading" aria-level="1" id="connection-heading" tabindex="-1">Which outlets does your generator have?</h2><p class="helper">Choose every outlet that matches. Don’t guess. Away from your generator? Keep this tab open. No generator or no match? <a href="/generator-guide/" style="text-decoration:underline;text-underline-offset:3px;white-space:nowrap">Read our guide.</a></p>
 
 <div class="choices" role="group" aria-label="Compatible generator outlets"><button class="choice" type="button" data-connection="30" aria-pressed="false"><img src="/img/30amp-outlet-navy.png" alt="Round four-slot 30 amp twist-lock connection" width="200" height="200" decoding="async"/><strong>30 Amp</strong></button><button class="choice" type="button" data-connection="50" aria-pressed="false"><img src="/img/50amp-outlet-navy.png" alt="Four-slot 50 amp straight-blade connection" width="200" height="200" decoding="async"/><strong>50 Amp</strong></button></div>
 <figure class="guided-outlet-reference" data-outlet-warning><img src="/walk-v2/connection-mistaken-outlets.webp" alt="Three similar-looking outlet shapes. These are different from the two selectable outlets above." width="2868" height="1320" loading="lazy" decoding="async" fetchpriority="low"/></figure>
@@ -1153,8 +1168,8 @@
           </button>
         </section>
 
-<p class="guided-echo guided-sr-only" data-panel-echo aria-live="polite"></p><p data-multiple-note hidden>Start with one closed-panel photo. Key may ask which panel it is or request another view.</p><button type="button" class="cta qw-primary-action" data-guided-next disabled>Continue</button><div class="guided-save" data-save-for-later><button type="button" class="qw-secondary-action" data-save-button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg>Save for later</button><p data-save-hint>Need more time?<br>Save this link to start again later.</p><p data-save-status aria-live="polite"></p></div></section>
-<section class="guided-screen" data-screen="distance" aria-labelledby="distance-heading" hidden><h2 role="heading" aria-level="1" id="distance-heading" tabindex="-1">About how far is your panel from the new outdoor connection area?</h2><p class="helper">The wiring distance helps determine your estimate. Measure from the panel to the new outdoor inlet, not from the generator to the house.</p><p data-multiple-distance hidden>Estimate the route from the panel you are looking at. A photo of that panel can help Key review your estimate.</p>      <section class="explain">
+<p class="guided-echo guided-sr-only" data-panel-echo aria-live="polite"></p><p data-multiple-note hidden>Show the breakers with the panel door open. Leave the cover and all screws in place.</p><button type="button" class="cta qw-primary-action" data-guided-next disabled>Continue</button><div class="guided-save" data-save-for-later><button type="button" class="qw-secondary-action" data-save-button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg>Save for later</button><p data-save-hint>Need more time?<br>Save this link to start again later.</p><p data-save-status aria-live="polite"></p></div></section>
+<section class="guided-screen" data-screen="distance" aria-labelledby="distance-heading" hidden><h2 role="heading" aria-level="1" id="distance-heading" tabindex="-1">About how far is your panel from the new outdoor connection area?</h2><p class="helper">The wiring distance helps determine your price. Measure from the panel to the new outdoor inlet, not from the generator to the house.</p><p data-multiple-distance hidden>Estimate the route from the panel you are looking at. A photo of that panel can help Key confirm your price.</p>      <section class="explain">
         <div class="diagram">
           <div class="dia-track">
             <div class="dia-ico">
@@ -1210,19 +1225,20 @@
 <p class="guided-echo guided-sr-only" data-distance-echo aria-live="polite"></p><button type="button" class="cta qw-primary-action" data-guided-next disabled>Continue</button><div class="guided-save" data-save-for-later><button type="button" class="qw-secondary-action" data-save-button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg>Save for later</button><p data-save-hint>Need more time?<br>Save this link to start again later.</p><p data-save-status aria-live="polite"></p></div></section>
 <section class="guided-screen" data-screen="budget-estimate" aria-labelledby="budget-estimate-heading" hidden>
   <p data-budget-status role="status" tabindex="-1"></p><div class="bpp-estimate-card bpp-price-card" data-budget-content hidden>
-    <h2 role="heading" aria-level="1" id="budget-estimate-heading" tabindex="-1">Your installation estimate</h2>
+    <h2 role="heading" aria-level="1" id="budget-estimate-heading" tabindex="-1">Your price</h2>
     <p class="bpp-price" data-budget-estimate-price></p>
     <p class="bpp-price-basis" data-budget-estimate-basis></p>
     <div class="bpp-package">
       <p class="bpp-package-label">What’s included</p>
-      <p>Installation, a matching generator cord, permitting and inspection.</p>
+      <ul role="list" style="list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px"><li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;color:#fff"><span style="flex:none;display:flex;width:18px;height:18px;margin-top:1px;color:#ffba00" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><path d="M315.27 33 96 304h128l-31.51 173.23a2.36 2.36 0 0 0 2.33 2.77h0a2.36 2.36 0 0 0 1.89-.95L416 208H288l31.66-173.25a2.45 2.45 0 0 0-2.44-2.75h0a2.42 2.42 0 0 0-1.95 1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32px"/></svg></span><span>Outdoor inlet &amp; safety interlock</span></li><li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;color:#fff"><span style="flex:none;display:flex;width:18px;height:18px;margin-top:1px;color:#ffba00" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg></span><span>Installation &amp; matching cord</span></li><li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;color:#fff"><span style="flex:none;display:flex;width:18px;height:18px;margin-top:1px;color:#ffba00" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>Permit fee &amp; inspection</span></li><li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;color:#fff"><span style="flex:none;display:flex;width:18px;height:18px;margin-top:1px;color:#ffba00" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 160c16-63.16 76.43-95.41 208-96a15.94 15.94 0 0 1 16 16v288a16 16 0 0 1-16 16c-128 0-177.45 25.81-208 64-30.37-38-80-64-208-64-9.88 0-16-8.05-16-17.93V80a15.94 15.94 0 0 1 16-16c131.57.59 192 32.84 208 96M256 160v288" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32px"/></svg></span><span>Walkthrough &amp; panel guide</span></li><li style="display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;color:#fff"><span style="flex:none;display:flex;width:18px;height:18px;margin-top:1px;color:#ffba00" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg></span><span data-package-coverage>1 year on our parts &amp; labor</span></li></ul>
     </div>
-    <p class="bpp-price-assurance">I’ll confirm your price after reviewing your photos. No payment or booking now.</p>
+    <p class="bpp-price-assurance">Next is a photo. No payment or booking.</p>
   </div>
   <div class="bpp-estimate-actions" data-budget-actions hidden>
     <button type="button" class="cta qw-primary-action" data-budget-accept>Yes, this range fits my budget</button>
     <button type="button" class="qw-secondary-action" data-budget-decline>This is outside my budget</button>
   </div>
+  <div class="guided-save" data-save-for-later><p data-save-hint></p><button type="button" class="qw-secondary-action" data-save-button>Save link to restart</button><p data-save-status aria-live="polite"></p></div>
   <button type="button" class="cta qw-primary-action" data-budget-retry hidden>Try again</button>
 </section>
 <section class="guided-screen bpp-budget-exit" data-screen="budget-exit" aria-labelledby="budget-exit-heading" hidden>
@@ -1237,12 +1253,12 @@
       <li>Find the right generator size for your needs.</li>
       <li>Know what to check before you buy.</li>
     </ul>
-    <a class="cta qw-primary-action bpp-budget-guide-link" href="https://backuppowerpro.com/generator-guide/" target="_blank" rel="noopener noreferrer">Read the free generator guide <span aria-hidden="true">↗</span></a>
+    <a class="cta qw-primary-action bpp-budget-guide-link" href="https://backuppowerpro.com/generator-guide/" target="_blank" rel="noopener noreferrer">View your guide<svg class="bpp-home-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
     <p class="bpp-budget-guide-note">Read online or download the PDF. No email needed.</p>
   </section>
-  <button type="button" class="qw-secondary-action bpp-budget-return" data-budget-return>Back to my estimate</button>
+  <button type="button" class="qw-secondary-action bpp-budget-return" data-budget-return>Back to my price</button>
 </section>
-<section class="guided-screen" id="quote-form" data-screen="contact" aria-label="Your estimate and panel photo" hidden><div data-estimate-status role="status"></div><div data-estimate-layout class="guided-range-layout"><div class="guided-request-card" data-request-card><p class="guided-sr-only" data-contact-reveal-announcement role="status" aria-live="polite" aria-atomic="true"></p><section class="guided-range-card initial-panel-photo" data-initial-panel-photo aria-labelledby="initial-photo-heading"></section><section class="guided-range-card" data-initial-range-choice><h2 tabindex="-1">Ready to continue?</h2><p>No payment now. Key checks your setup before preparing a firm proposal.</p><button type="button" class="cta qw-primary-action" data-accept-initial-range disabled>Submit photos</button><p data-initial-range-hint role="status">Attach one panel photo to continue.</p></section><div class="guided-range-next guided-range-card" data-contact-card hidden><h2 role="heading" aria-level="1" class="fc-title" id="contact-heading" tabindex="-1">Request your quote</h2>          <form autocomplete="on" novalidate>
+<section class="guided-screen" id="quote-form" data-screen="contact" aria-label="Your price and panel photo" hidden><div data-estimate-status role="status"></div><div data-estimate-layout class="guided-range-layout"><div class="guided-request-card" data-request-card><p class="guided-sr-only" data-contact-reveal-announcement role="status" aria-live="polite" aria-atomic="true"></p><section class="guided-range-card initial-panel-photo" data-initial-panel-photo aria-labelledby="initial-photo-heading"></section><section class="guided-range-card" data-initial-range-choice><h2 tabindex="-1">Where can I reach you?</h2><p>Next, add your details so I can review your setup and confirm your price.</p><button type="button" class="cta qw-primary-action" data-accept-initial-range disabled>Continue to my details</button><p data-initial-range-hint role="status">Attach one panel photo to continue.</p></section><div class="guided-range-next guided-range-card" data-contact-card hidden><h2 role="heading" aria-level="1" class="fc-title" id="contact-heading" tabindex="-1">Request your proposal</h2>          <form autocomplete="on" novalidate>
             <div class="fields">
               <div class="field">
                 <label for="fName">Name</label>
@@ -1276,7 +1292,7 @@
               </fieldset>
               <button class="cta" type="submit" data-cta="" aria-describedby="guided-consent guided-contact-hint" disabled="">
 
-                <span data-cta-label="">Send my quote request</span>
+                <span data-cta-label="">Request my proposal</span>
               </button>
               <p id="guided-contact-hint" class="cta-hint" data-cta-hint="" aria-live="polite" style="display:none; font-size:14px; line-height:1.5; color:var(--gold-ink, #8a5a00); text-align:center; margin:10px 0 0; font-weight:600;"></p>
               <div id="guided-submit-error" data-submit-error="" role="alert" style="display:none; font-size:15px; line-height:1.5; color:var(--red, #dc2626); text-align:center; margin:10px 0 0; font-weight:600;"></div>
@@ -1305,12 +1321,6 @@
       }));
     } catch (_) {}
   }, true);
-  // One reviewed offer for every entry. Retain source attribution for comparison.
-  try {
-    window.dispatchEvent(new CustomEvent('bpp:walk-event', {
-      detail: { event: 'walk_v2_hero_shown', variant: 'guided-outlet-v4', walk_entry: window.__WALK_ENTRY || 'direct', walk_src: window.__WALK_SRC || 'none' }
-    }));
-  } catch (e) {}
 })();
 </script>
 
@@ -1321,7 +1331,7 @@
     <nav aria-label="Website policies"><a class="guided-link" href="/privacy">Privacy Policy</a> <a class="guided-link" href="/terms">Website/SMS Terms</a> <a class="guided-link" href="/accessibility">Accessibility</a></nav>
     </footer>
 </main></div>
-<script defer src="/walk-v2/walk.js?v=6d978c289682"></script><script defer src="/walk-v2/save-for-later.js?v=274fdf739cdb"></script><script defer src="/walk-v2/contact-details.js?v=e2f451872856"></script><script defer src="/walk-v2/guided-estimate.js?v=c64d06ed2983"></script><script defer src="/walk-v2/initial-panel-photo.js?v=04b5bd6c6af0"></script><script defer src="/walk-v2/estimate-terminal.js?v=b6d2306ed1e6"></script><script defer src="/walk-v2/power-guide-receipt.js?v=7a01d24948c2"></script><script defer src="/walk-v2/power-guide-choice.js?v=959f303d009e"></script><script defer src="/walk-v2/email-promotions-choice.js?v=bdadc4490e92"></script><script defer src="/walk-v2/sms-confirmation.js?v=4eacd41c4abf"></script>
-<script defer src="/walk-v2/guided-photos.js?v=cc5a2e219e84"></script><script defer src="/walk-v2/guided-intake.js?v=96ebc1d31d90"></script>
+<script defer src="/walk-v2/walk.js?v=926298d515ae"></script><script defer src="/walk-v2/save-for-later.js?v=16b9a1326efe"></script><script defer src="/walk-v2/contact-details.js?v=bb0e5663f927"></script><script defer src="/walk-v2/guided-estimate.js?v=8437baffd0b7"></script><script defer src="/walk-v2/initial-panel-photo.js?v=0ef4f2215098"></script><script defer src="/walk-v2/estimate-terminal.js?v=b6d2306ed1e6"></script><script defer src="/walk-v2/power-guide-receipt.js?v=7a01d24948c2"></script><script defer src="/walk-v2/power-guide-choice.js?v=959f303d009e"></script><script defer src="/walk-v2/email-promotions-choice.js?v=bdadc4490e92"></script><script defer src="/walk-v2/sms-confirmation.js?v=c092f663ed94"></script>
+<script defer src="/walk-v2/guided-photos.js?v=b67e2d9258bc"></script><script defer src="/walk-v2/guided-intake.js?v=f4ab79341a43"></script>
 <script defer src="/walk-v2/power-guide-reveal.js?v=5f072c51bda4"></script>
 </body></html>

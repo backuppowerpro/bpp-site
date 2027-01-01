@@ -12,7 +12,7 @@
       function link(label, callback, parent) { var button = element('button', label, 'guided-link'); button.type = 'button'; button.onclick = callback; (parent || ctx.content).appendChild(button); return button; }
       function save(parent) { var container = element('div'); container.innerHTML = BPPGuidedSaved.saveMarkup; (parent || ctx.content).appendChild(container); ctx.save(container.querySelector('[data-save-for-later]'), parent ? function () { return 'Keep your private link to return here.'; } : undefined); }
       function failure(intent) {
-        ctx.content.replaceChildren(element('h1', 'Your details are saved, but your estimate could not load.'));
+        ctx.content.replaceChildren(element('h1', 'Your details are saved, but your price could not load.'));
         primary('Try again', load); save(); ctx.focus(intent);
       }
       async function request() {
@@ -42,7 +42,7 @@
             await ctx.load();
             if (accepted(ctx.state()) && ctx.state().accepted_range_snapshot_id === displayed) { WALK.routeFromState(ctx.token, ctx.view, true, intent); return; }
             if (!ctx.guard()) return;
-            render(intent); ctx.error('Your proposal request was not confirmed. Review your current estimate, then try again.');
+            render(intent); ctx.error('Your proposal request was not confirmed. Review your current price, then try again.');
           } catch (_) {
             ctx.content.replaceChildren(element('h1', 'Checking your saved request...'), element('p', 'Your response did not arrive. Check the saved request before trying again.'));
             primary('Check saved request', load); save(); ctx.focus(intent);
@@ -62,20 +62,17 @@
         var next = element('section', '', 'guided-range-next guided-range-card');
         var initialPanelSaved = state.initial_panel_photo_saved === true;
         next.appendChild(element('h2', initialPanelSaved ? 'Your panel photo is attached' : 'Next: text one panel photo'));
-        next.appendChild(element('p', initialPanelSaved ? 'Review your range and continue. Key has your initial panel photo and may ask for the remaining setup views before preparing your firm proposal.' : 'Accept your range, then reply to Key with one photo of your closed electrical panel. He will check compatibility and help firm up your estimate. Need help or cannot take it safely? Tell him.'));
-        var example = element('figure', '', 'guided-outlet-reference'); example.dataset.panelPhotoExample = '';
-        var image = element('img'); image.addEventListener('error', function () { example.hidden = true; }); image.src = '/walk-v2/closed-panel-example.jpg'; image.alt = 'Illustration of a closed electrical panel on a plain wall'; image.width = image.height = 900; image.loading = 'lazy'; image.decoding = 'async';
-        example.appendChild(image); example.appendChild(element('figcaption', 'Example illustration: keep the whole panel closed.')); if (!initialPanelSaved) next.appendChild(example);
+        next.appendChild(element('p', initialPanelSaved
+          ? 'Key has your panel photo. He’ll review your setup before preparing your proposal.'
+          : 'After you accept, reply to Key’s text with the panel photo he requests. Leave the cover and all screws in place.'));
         var button = primary('Accept my range', request, next); button.dataset.requestProposal = '';
         next.appendChild(element('p', 'No payment is due here.', 'guided-range-payment'));
+        layout.appendChild(cards.scope);
         layout.appendChild(next);
-
-        var scope = cards.scope;
-        layout.appendChild(scope);
 
         var utilities = element('div', '', 'guided-range-utilities');
         save(utilities);
-        layout.insertBefore(utilities, scope);
+        layout.appendChild(utilities);
         var key = WALK.rangePresentationKey(ctx.token, snapshot, state.version);
         if (key !== presented) { presented = key; WALK.ph('walk_v2_range_presented', { event_schema_version: 1, surface_state: 'range_available', entry_path: 'new_intake', result: 'presented', pricing_basis: String(snapshot.pricing_basis || '') }); }
         ctx.focus(intent);
@@ -85,7 +82,7 @@
         ctx.busy = true;
         var intent = useInitialView === true ? undefined : capture();
         if (window.BPPQuoteWalkEstimateLoading) BPPQuoteWalkEstimateLoading.show('estimate', intent);
-        ctx.content.replaceChildren(element('h1', 'Preparing your estimate...'));
+        ctx.content.replaceChildren(element('h1', 'Preparing your price...'));
         try {
           if (useInitialView !== true) await ctx.load();
           if (!ctx.guard()) return;

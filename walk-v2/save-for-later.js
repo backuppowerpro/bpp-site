@@ -25,7 +25,10 @@
     function close() {
       if (typeof dialog.close === 'function') dialog.close();
       else { dialog.hidden = true; dialog.removeAttribute('open'); }
-      if (opener) opener.focus();
+      if (opener) {
+        if (window.BPPPointerFocus && BPPPointerFocus.capture()) BPPPointerFocus.focus(opener);
+        else opener.focus();
+      }
     }
     dialog.querySelector('[data-save-close]').addEventListener('click', close);
     dialog.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
@@ -54,7 +57,7 @@
       return false;
     });
   }
-  function copyFallback(button, state, url, copying, copyAgain) {
+  function copyFallback(button, state, url, copying, copyAgain, tap) {
     var modal = getDialog();
     var session = ++dialogSession;
     opener = button;
@@ -62,10 +65,10 @@
     var message = modal.querySelector('[data-copy-message]');
     var copyButton = modal.querySelector('[data-save-copy]');
     input.value = url;
-    modal.querySelector('#qw-save-title').textContent = state.mode === 'public' ? 'Save for later' : 'Save for later';
+    modal.querySelector('#qw-save-title').textContent = state.mode === 'public' ? 'Save link to restart' : 'Save for later';
     modal.querySelector('[data-save-explanation]').textContent = state.mode === 'protected'
       ? 'Keep this private link to return to your saved request. Anyone with the link can open it.'
-      : 'This general link starts Quote Walk with your generator outlet. It contains none of your details or photos. Your current answers stay on this page.';
+      : 'This link starts a new price check. Keep this tab open for your current answers.';
     message.textContent = '';
     copyButton.textContent = 'Copy link';
     function result(copied) {
@@ -83,7 +86,8 @@
     copyButton.onclick = function () { watch(copyAgain()); };
     if (typeof modal.showModal === 'function') { if (!modal.open) modal.showModal(); }
     else { modal.hidden = false; modal.setAttribute('open', ''); modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); }
-    copyButton.focus();
+    if (window.BPPPointerFocus && BPPPointerFocus.isPointer(tap)) BPPPointerFocus.focus(copyButton, undefined, tap);
+    else copyButton.focus();
     watch(copying);
   }
   function preparedLink(state) {
@@ -103,7 +107,7 @@
       var status = root.querySelector('[data-save-status]');
       var prompt = document.createElement('p');
       prompt.className = 'save-row-prompt';
-      prompt.textContent = 'Need more time?';
+      prompt.textContent = 'Need time?';
       root.insertBefore(prompt, button);
       root.classList.add('save-row-template');
       if (!button.querySelector('svg')) button.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg>');
@@ -119,8 +123,7 @@
         var url = preparedLink(state);
         button.disabled = !url;
         if (copiedURL !== url) copiedURL = '';
-        var generalStart = state.mode === 'public' && root.hasAttribute('data-save-start');
-        label.textContent = copiedURL ? 'Copied' : generalStart ? 'Save for later' : 'Save for later';
+        label.textContent = copiedURL ? 'Copied' : state.mode === 'public' ? 'Save link to restart' : 'Save for later';
         hint.textContent = state.pending ? (state.pendingNotSent ? 'Your request has not been sent. Keep this page open.' : "We're checking whether your details saved.")
           : state.mode === 'protected' ? (state.hint || 'Keep your private link to return to your saved request.')
           : state.mode === 'public' ? ''
@@ -133,6 +136,7 @@
         var url = preparedLink(state);
         if (!url) { refresh(); return; }
         status.textContent = '';
+        var tap = window.BPPPointerFocus && BPPPointerFocus.capture();
         report('save_for_later_opened', state.screen);
         function startCopy() {
           var attempt = ++copyAttempt;
@@ -144,7 +148,7 @@
         // Start both APIs during the tap, without awaiting clipboard permission.
         var copying = startCopy();
         if (sharePending || typeof navigator.share !== 'function') {
-          copyFallback(button, state, url, copying, startCopy);
+          copyFallback(button, state, url, copying, startCopy, tap);
           if (!sharePending) report('share_cancelled_or_unavailable', state.screen);
           return;
         }
@@ -152,7 +156,7 @@
         function failedShare() {
           report('share_failed', state.screen);
           if (shareAttempt === copyAttempt && preparedLink(getState()) === url && button.isConnected && button.getClientRects().length) {
-            copyFallback(button, state, url, copying, startCopy);
+            copyFallback(button, state, url, copying, startCopy, tap);
           }
         }
         sharePending = true;

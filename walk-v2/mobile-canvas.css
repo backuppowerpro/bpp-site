@@ -2015,3 +2015,8 @@ body
   outline: none !important;
   text-decoration-line: none;
 }
+
+/* A share icon already identifies the action. Plain inline links retain their cue. */
+.save-row-template .qw-secondary-action[data-save-button]:has(svg) {
+  text-decoration: none !important;
+}

@@ -17,6 +17,10 @@
   function productionEntry(continuationToken) {
     var host = String(window.location.hostname || '').toLowerCase();
     var params = new URLSearchParams(window.location.search || '');
+    // A Google click must never enter the Meta Pixel URL, even on a return.
+    if (Array.from(params.keys()).some(function (key) {
+      return /^(gclid|wbraid|gbraid|msclkid|ttclid)$/i.test(key);
+    })) return false;
     var verifiedToken = typeof continuationToken === 'string' ? continuationToken : verifiedContinuationToken;
     return (host === 'backuppowerpro.com' || host === 'www.backuppowerpro.com')
       && (!params.has('t') || verifiedToken && params.get('t') === verifiedToken)

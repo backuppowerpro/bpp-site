@@ -6,11 +6,12 @@ var ANALYTICS_SCREEN_RULE = { enum: ["unknown", "landing", "location", "connecti
   "guided_photos-later", "guided_thankyou", "guided_outlet", "help", "guided_help", "guided_budget-estimate", "guided_budget-exit"] };
 var ANALYTICS_TIME_RULE = { enum: [10, 30, 60, 120, 300] };
 var ANALYTICS_COMMON = {
+  walk_revision: { enum: [2] },
   surface: { enum: ["quote_walk", "proposal", "invoice", "receipt", "website"] },
   document_variant: { enum: ["default", "comp", "v4"] },
   funnel: { enum: ["walkv2"] },
-  channel: { enum: ["direct", "meta", "google", "organic", "social", "referral", "local",
-    "neighbor", "get-quote", "lsa"] },
+  channel: { enum: ["direct", "meta", "google", "google_profile", "organic", "social", "referral", "local",
+    "neighbor", "get-quote", "lsa", "press_1", "tv"] },
   walk_entry: { enum: ["direct", "home", "city", "paid"] },
   walk_src: { enum: ["none", "home", "meta", "google", "lp", "quote", "city-hub",
     "city_boiling-springs", "city_clemson", "city_duncan", "city_easley", "city_fountain-inn",
@@ -24,7 +25,58 @@ var ANALYTICS_COMMON = {
 };
 var ANALYTICS_SCHEMAS = {
   "$pageview": {},
+  "walk_v2_funnel_progress": {
+    at_step: { enum: ["landing","outlet","panel","distance","price","budget_exit","photos","details","received","help","recovery"], required: true },
+    checkpoint: { enum: ["exit","guide","decision","success","paused"], required: true },
+    seen_before: { enum: ["unknown","first_observed","recent","same_day","1_to_7_days","8_to_30_days","over_30_days"], required: true },
+    back_moves: { integer: [0,100], required: true },
+    repeat_steps: { integer: [0,100], required: true },
+    answer_changes: { integer: [0,100], required: true },
+    landing_s: { integer: [0,1800], required: true },
+    outlet_s: { integer: [0,1800], required: true },
+    panel_s: { integer: [0,1800], required: true },
+    distance_s: { integer: [0,1800], required: true },
+    price_s: { integer: [0,1800], required: true },
+    photos_s: { integer: [0,1800], required: true },
+    details_s: { integer: [0,1800], required: true },
+    help_s: { integer: [0,1800], required: true },
+    received_s: { integer: [0,1800], required: true },
+    ready_speed: { enum: ["under_1s","1_to_3s","3s_plus","unknown"], required: true },
+  },
+  // First-party signals are deliberately coarse. No contact field, document link or photo metadata.
+  "walk_v2_funnel_landing_summary": {
+    depth_pct: { enum: [0,25,50,75,90,100], required: true },
+    scrolled_pct: { enum: [0,25,50,75,90,100], required: true },
+    active_time: { enum: ["under_5s","5_to_14s","15_to_29s","30_to_59s","60s_plus"], required: true },
+    load_speed: { enum: ["under_1s","1_to_3s","3s_plus","unknown"], required: true },
+    reason: { enum: ["start","hidden","leave"], required: true },
+  },
+  "walk_v2_funnel_guide_clicked": {
+    placement: { enum: ["outside_budget","confirmation","price","recovery","other"], required: true },
+    after_no: { boolean: true, required: true },
+    offer_no: { integer: [1, 2147483647] },
+    low_cents: { integer: [100, 2500000] },
+    high_cents: { integer: [100, 2500000] },
+    price_kind: { enum: ["range","fixed","starting_at"] },
+  },
+  "walk_v2_funnel_step_pause": {
+    question: { enum: ["landing","outlet","panel","distance","price","photos","details"], required: true },
+  },
+  "walk_v2_funnel_receipt_seen": {
+    path_kind: { enum: ["submitted","reopened"], required: true },
+  },
+  "walk_v2_funnel_friction": {
+    reason: { enum: ["price_retry","photo_save","photo_remove","photo_read","photo_retry","submit_unsent","submit_uncertain","submit_rejected","saved_handoff_failed","receipt_load_failed","too_many_tries","expired","service_area","recovery_retry","repeated_choice","repeat_submit"], required: true },
+  },
   "walk_v2_funnel_estimate_view": {
+    previous_step: { enum: ["landing","outlet","panel","distance","price","budget_exit","photos","details","received","help","recovery"] },
+    prior_seconds: { integer: [0,1800] },
+    movement: { enum: ["first","back","forward","side"] },
+    visible_step: { enum: ["outlet","panel","distance","price","budget_exit","photos","details"] },
+    offer_no: { integer: [1, 2147483647] },
+    low_cents: { integer: [100, 2500000] },
+    high_cents: { integer: [100, 2500000] },
+    price_kind: { enum: ["range","fixed","starting_at"] },
     estimate_type: { enum: ["fixed", "range", "starting_at"], required: true },
   },
   "walk_v2_funnel_estimate_error": {},
@@ -34,6 +86,10 @@ var ANALYTICS_SCHEMAS = {
   },
   "walk_v2_first_question_shown": {},
   "walk_v2_funnel_budget_tap": {
+    offer_no: { integer: [1, 2147483647] },
+    low_cents: { integer: [100, 2500000] },
+    high_cents: { integer: [100, 2500000] },
+    price_kind: { enum: ["range","fixed","starting_at"] },
     decision: { enum: ["fits", "outside_budget"], required: true },
   },
   "walk_v2_funnel_choice_tap": {
@@ -46,9 +102,17 @@ var ANALYTICS_SCHEMAS = {
   "walk_v2_funnel_request_confirmed": {},
   "walk_v2_owner_test_classified": {},
   "walk_v2_hero_shown": {
+    visible_step: { enum: ["landing"] },
+    previous_step: { enum: ["outlet","panel","distance","price","budget_exit","photos","details","received","help","recovery"] },
+    prior_seconds: { integer: [0,1800] },
+    movement: { enum: ["first","back","forward","side"] },
     variant: { enum: ["guided-outlet-v4"] },
   },
   "walk_v2_screen_view": {
+    previous_step: { enum: ["landing","outlet","panel","distance","price","budget_exit","photos","details","received","help","recovery"] },
+    prior_seconds: { integer: [0,1800] },
+    movement: { enum: ["first","back","forward","side"] },
+    visible_step: { enum: ["outlet","panel","distance","price","budget_exit","photos","details"] },
     screen: ANALYTICS_SCREEN_RULE,
     blocker_count: { integer: [0, 4] },
     entry_reason: { enum: ["no_generator", "no_compatible_generator_connection"] },
@@ -187,6 +251,14 @@ var ANALYTICS_QA_RUN_LABELS = ["privacy-contract-001", "qa-range-contract-001", 
 function projectAnalyticsEvent(event, input, origin) {
   if (typeof event !== 'string' || !Object.prototype.hasOwnProperty.call(ANALYTICS_SCHEMAS, event)) return null;
   var schema = ANALYTICS_SCHEMAS[event];
+  var milestone = {
+    walk_v2_funnel_step_pause: 'paused', walk_v2_funnel_guide_clicked: 'guide',
+    walk_v2_funnel_budget_tap: 'decision', walk_v2_funnel_receipt_seen: 'success'
+  }[event];
+  if (milestone && input.checkpoint !== undefined) {
+    if (input.checkpoint !== milestone) return null;
+    schema = Object.assign({}, schema, ANALYTICS_SCHEMAS.walk_v2_funnel_progress);
+  } else if (event === 'walk_v2_funnel_progress' && input.checkpoint !== 'exit') return null;
   var output = {};
   if (typeof input.distinct_id !== 'string') return null;
   var identity = input.distinct_id;
@@ -230,6 +302,19 @@ function projectAnalyticsEvent(event, input, origin) {
     }
     output[key] = value;
   }
+  // Older pages may omit the entire offer tuple. Never accept a half, reversed or hidden range.
+  if (event === 'walk_v2_funnel_guide_clicked' || event === 'walk_v2_funnel_budget_tap' || event === 'walk_v2_funnel_estimate_view') {
+    var offer = ['price_kind','low_cents','high_cents','offer_no'].some(function (key) { return output[key] !== undefined; });
+    if (offer) {
+      if (!output.price_kind || !output.low_cents || !output.offer_no) return null;
+      if (output.price_kind === 'starting_at' ? output.high_cents !== undefined : !output.high_cents) return null;
+      if (output.price_kind === 'range' && !(output.low_cents < output.high_cents)) return null;
+      if (output.price_kind === 'fixed' && output.low_cents !== output.high_cents) return null;
+      if (output.estimate_type && output.price_kind !== output.estimate_type) return null;
+    }
+    if (event === 'walk_v2_funnel_guide_clicked' && (output.after_no !== (output.placement === 'outside_budget' && offer) || (offer && !output.after_no))) return null;
+  }
+  if (event === 'walk_v2_funnel_landing_summary' && output.scrolled_pct > output.depth_pct) return null;
   var runId = input.qa_run_id;
   if (input.is_qa === true && typeof runId === 'string'
       && (uuid.test(runId) || /^live-readonly-[0-9]{13}$/.test(runId)

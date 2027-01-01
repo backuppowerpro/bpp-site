@@ -78,7 +78,7 @@
         remember(token, null); if (focus) focusStatus(); return;
       }
       if (selected.state !== 'show') {
-        status.textContent = 'Text preferences are unavailable right now. Your quote request is still saved.';
+        status.textContent = 'Text preferences are unavailable right now. Your request is still saved.';
         root.appendChild(status); if (focus) focusStatus(); return;
       }
       if (operation && operation.payload.sms_confirmation.decision === 'dismiss') {
@@ -120,7 +120,7 @@
         if (decision === 'grant' && (!checkbox || checkbox.checked !== true)) return;
         var requestKey;
         try { requestKey = window.crypto.randomUUID(); } catch (_) {}
-        if (!UUID.test(requestKey || '')) { error = 'We could not save a text preference in this browser. Your quote request is still saved.'; render(true); return; }
+        if (!UUID.test(requestKey || '')) { error = 'We could not save a text preference in this browser. Your request is still saved.'; render(true); return; }
         operation = { expected_version: view.quote_walk_v2.version, request_key: requestKey, payload: { expected_preference_revision: selected.preference_revision,
           sms_confirmation: { decision: decision, recipient_phone: selected.recipient_phone, disclosure_version: DISCLOSURE } } };
         remember(token, operation);
@@ -142,7 +142,7 @@
             if (refreshedProjection && sameRequest(view, refreshed) && refreshedProjection.state !== 'show') { view = refreshed; selected = refreshedProjection; }
             else selected = { state: 'unavailable' };
           } catch (_) { selected = { state: 'unavailable' }; }
-        } else error = 'We could not confirm your text preference. Your quote request is still saved. Try again.';
+        } else error = 'We could not confirm your text preference. Your request is still saved. Try again.';
       } finally { busy = false; render(true); }
     }
     render(false);

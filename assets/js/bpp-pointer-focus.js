@@ -14,8 +14,21 @@
   function control(target) {
     return target && target.closest && target.closest('button, a[href], summary, input, select, textarea, label, [role="button"], [tabindex]');
   }
+  // Only relay the hidden file input click opened by the current physical press.
+  // A key, a different press or a page switch still invalidates that press.
+  var openingFile = null;
+  function openFile(input, owner) {
+    var intent = capture();
+    if (!intent || intent.origin !== owner || input.type !== 'file' || !input.hidden) {
+      input.click(); return;
+    }
+    openingFile = input;
+    try { input.click(); } finally { openingFile = null; }
+  }
   function physical(event) { return /^(mouse|touch|pen)$/.test(event.pointerType || ''); }
   function editable(target) {
+    // The reminder receives focus when it opens. Its unchecked state is unchanged.
+    if (target.matches('input[type="checkbox"][data-sms-submit-choice]')) return false;
     return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
       target.matches('[role="textbox"], [role="combobox"], [role="spinbutton"]');
   }
@@ -64,6 +77,9 @@
   }, true);
   document.addEventListener('focusout', function (event) { if (marked === event.target) clear(); event.target.removeAttribute(programMark); }, true);
   document.addEventListener('click', function (event) {
+    if (openingFile && event.target === openingFile && !event.isTrusted && event.detail === 0) {
+      openingFile = null; duringClick = null; press = null; clear(); return;
+    }
     var prior = press, target = control(event.target);
     var elapsed = prior && prior.releasedAt !== null ? event.timeStamp - prior.releasedAt : -1;
     reset();
@@ -105,7 +121,7 @@
   }
   var arrival = acceptNavigation();
   window.BPPPointerFocus = {
-    capture: capture, focus: focus, isPointer: valid, beforeNavigation: beforeNavigation,
+    capture: capture, focus: focus, openFile: openFile, isPointer: valid, beforeNavigation: beforeNavigation,
     arrival: function () { return valid(arrival) ? arrival : null; }
   };
 })();

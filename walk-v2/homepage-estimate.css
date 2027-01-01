@@ -66,7 +66,11 @@
 [data-guided-flow] .bpp-price-card h2 { font-size:clamp(19px,4.8vw,26px); margin-bottom:6px; }
 [data-guided-flow] .bpp-price-card .bpp-price { font:750 clamp(34px,8.9vw,66px)/1.05 var(--head,Outfit,sans-serif); letter-spacing:-.025em; color:#ffba00; margin:0 0 6px; }
 [data-guided-flow] .bpp-price-card .bpp-price-basis { font-size:clamp(14px,3.7vw,16px); }
+#screen-readiness-landing .bpp-landing-package,
 [data-guided-flow] .bpp-package { margin:13px 0 10px; padding:11px 12px; border-radius:11px; background:rgba(255,255,255,.075); }
+#screen-readiness-landing .bpp-landing-package { max-width:440px; margin:16px auto 0; text-align:left; }
+#screen-readiness-landing .bpp-landing-package .bpp-package-label { font:700 14px/1.5 var(--body); color:#fff; margin:0; }
+#screen-readiness-landing .bpp-landing-package svg { width:100%; height:100%; stroke-width:1.8; }
 [data-guided-flow] .bpp-package p { font-size:clamp(13px,3.55vw,16px); color:#fff; }
 [data-guided-flow] .bpp-package .bpp-package-label { margin-bottom:3px; font-weight:700; }
 [data-guided-flow] .bpp-price-card .bpp-price-assurance { font-size:clamp(13px,3.5vw,15px); }
@@ -85,14 +89,18 @@
 [data-budget-estimate-flow] .bpp-budget-guide ul { margin:11px 0 15px; padding-left:1.15em; color:#34465b; font:500 14px/1.5 Inter,system-ui,sans-serif; }
 [data-budget-estimate-flow] .bpp-budget-guide li+li { margin-top:5px; }
 [data-budget-estimate-flow] .bpp-budget-guide li::marker { color:#785400; }
-[data-budget-estimate-flow] .bpp-budget-guide-link { display:flex; justify-content:center; align-items:center; gap:7px; width:100%; min-height:48px; margin:0; padding:10px 12px; text-align:center; text-decoration:none; color:#0b1f3b!important; }
+[data-budget-estimate-flow] .bpp-budget-guide-link { display:flex; justify-content:center; align-items:center; gap:7px; width:100%; height:auto; min-height:58px !important; margin:0; padding:10px !important; text-align:center; text-decoration:none; color:#0b1f3b!important; }
 [data-budget-estimate-flow] .bpp-budget-guide-note { margin:8px 0 0; color:#4d5a6e; text-align:center; font:400 12px/1.5 Inter,system-ui,sans-serif; }
 [data-budget-estimate-flow] .bpp-budget-return { display:block; min-height:44px; margin:10px auto 0; }
 
-/* Reuse the original hero nudge for homepage actions, not footer or review links. */
+/* Use the landing arrow on the guide button too. */
+[data-budget-estimate-flow] .bpp-budget-guide-link .bpp-home-action-arrow,
 #screen-readiness-landing .bpp-local-proof-link .bpp-home-action-arrow { width:17px; height:17px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+[data-budget-estimate-flow] .bpp-budget-guide-link .bpp-home-action-arrow { width:22px; height:22px; }
+[data-budget-estimate-flow] .bpp-budget-guide-link .bpp-home-action-arrow,
 #screen-readiness-landing :is(.rl-cta,.bpp-local-proof-link) .bpp-home-action-arrow { animation:rl-hero-arrow-nudge 3.2s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce) {
+  [data-budget-estimate-flow] .bpp-budget-guide-link .bpp-home-action-arrow,
   #screen-readiness-landing :is(.rl-cta,.bpp-local-proof-link) .bpp-home-action-arrow { animation:none; transform:none; }
 }
 

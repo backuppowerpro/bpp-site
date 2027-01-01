@@ -9,7 +9,7 @@
     var stack = element('div', '', 'stack');
     var main = element('main', '', 'page'); main.id = 'guidedSavedPage'; main.dataset.screenLabel = 'Quote walk: saved request';
     main.innerHTML = '<header class="site-head"><a class="lockup" href="https://backuppowerpro.com" aria-label="Backup Power Pro"><img src="/assets/images/logo-white-v2.png" alt="Backup Power Pro"></a></header><div class="guided-flow body"><div class="qw-progress"><button type="button" class="qw-back" data-saved-back aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button><p class="qw-position"><strong data-saved-position></strong></p></div><section class="guided-screen" data-saved-content></section><p class="guided-error" data-saved-error role="alert" hidden></p></div>';
-    main.querySelector('[data-saved-position]').textContent = { range: 'Estimate', photos: 'Next steps', thankyou: 'Next steps', 'photos-later': 'Next steps' }[kind] || 'Your request';
+    main.querySelector('[data-saved-position]').textContent = { range: 'Price', photos: 'Next steps', thankyou: 'Next steps', 'photos-later': 'Next steps' }[kind] || 'Your request';
     var footer = document.querySelector('footer.foot'); if (footer) main.appendChild(footer.cloneNode(true));
     stack.appendChild(main); document.body.appendChild(stack);
     return main;
@@ -57,7 +57,7 @@
         if (temporary) {
           var retry = element('button', 'Try again', 'cta'); retry.type = 'button'; retry.dataset.bootRetry = ''; retry.onclick = load; loading.appendChild(retry);
         } else {
-          loading.appendChild(element('p', 'This link is no longer available. Start a new Quote Walk to get an estimate.'));
+          loading.appendChild(element('p', 'This link is no longer available. Start again to see a price for your setup.'));
         }
         var start = element('a', 'Start a new Quote Walk', temporary ? 'guided-link' : 'cta'); start.href = START; start.onclick = function () { WALK.setToken(''); }; loading.appendChild(start); moveFocus(heading, bootRecoveryFocusIntent);
       }

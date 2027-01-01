@@ -14,10 +14,40 @@
     var row = (snapshot.scope_rows || []).find(function (item) { return item.key === 'one_year_workmanship_support'; });
     return row && row.offer_policy;
   }
-  function scopeText(row) {
-    if (row.key === 'one_year_workmanship_support' && row.offer_policy) return [row.offer_policy.guarantee_title, row.offer_policy.guarantee_text];
-    return SCOPE[row.key];
+  function coverage(snapshot) {
+    var policy = offer(snapshot);
+    if (!policy) return '1-year workmanship support';
+    if (policy.guarantee_title === 'One-year parts and workmanship guarantee' &&
+        policy.guarantee_text === 'The parts we supply for your connection and our installation workmanship are guaranteed for one year.') {
+      return '1 year on our parts & labor';
+    }
+    return [policy.guarantee_title, policy.guarantee_text].filter(Boolean).join('. ');
   }
+
+  // Reuse the price screen icons and the BPP app's flash outline.
+  function includedIcon(name) {
+    var definitions = {
+      home: [["path", {"d": "M3 10 12 3l9 7v11h-6v-7H9v7H3Z"}]],
+      permit: [["rect", {"x": "5", "y": "3", "width": "14", "height": "18", "rx": "1"}], ["path", {"d": "M8 8h8M8 12h8M8 16h5"}]],
+      book: [["path", {"d": "M256 160c16-63.16 76.43-95.41 208-96a15.94 15.94 0 0 1 16 16v288a16 16 0 0 1-16 16c-128 0-177.45 25.81-208 64-30.37-38-80-64-208-64-9.88 0-16-8.05-16-17.93V80a15.94 15.94 0 0 1 16-16c131.57.59 192 32.84 208 96M256 160v288", "fill": "none", "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": "32px"}]],
+      shield: [["path", {"d": "m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"}], ["path", {"d": "m8 12 3 3 5-6"}]],
+      power: [["path", {"d": "M315.27 33 96 304h128l-31.51 173.23a2.36 2.36 0 0 0 2.33 2.77h0a2.36 2.36 0 0 0 1.89-.95L416 208H288l31.66-173.25a2.45 2.45 0 0 0-2.44-2.75h0a2.42 2.42 0 0 0-1.95 1", "fill": "none", "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": "32px"}]]
+    };
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', name === 'power' || name === 'book' ? '0 0 512 512' : '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    definitions[name].forEach(function (part) {
+      var node = document.createElementNS('http://www.w3.org/2000/svg', part[0]);
+      Object.keys(part[1]).forEach(function (att) { node.setAttribute(att, part[1][att]); });
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
   function money(cents) { return '$' + Math.round(cents / 100).toLocaleString('en-US'); }
   function summary(snapshot) {
     var rows = snapshot && Array.isArray(snapshot.scope_rows) ? snapshot.scope_rows : [];
@@ -49,8 +79,8 @@
   function cards(snapshot, state, options) {
     if (!usable(snapshot)) throw new Error('invalid_estimate');
     var estimate = element('section', '', 'guided-estimate-card guided-estimate-summary');
-    estimate.setAttribute('aria-label', 'Your installation estimate');
-    estimate.appendChild(element('h1', 'Your installation estimate'));
+    estimate.setAttribute('aria-label', 'Your price');
+    estimate.appendChild(element('h1', 'Your price'));
     var starting = snapshot.pricing_context.estimate_kind === 'starting_at';
     var amount = (starting ? 'Starting at ' : '') + money(snapshot.low_cents) + (!starting && snapshot.high_cents !== snapshot.low_cents ? ' to ' + money(snapshot.high_cents) : '');
     var priceRow = element('div', '', 'guided-range-price-row');
@@ -58,7 +88,7 @@
     var basis = String(snapshot.pricing_basis || '').replace('A', '');
     priceRow.appendChild(element('p', basis + ' Amp recommended connection', 'guided-range-basis'));
     estimate.appendChild(priceRow);
-    estimate.appendChild(element('p', 'This range reflects your answers. We’ll review your photos and confirm your price in a firm proposal. You decide whether to proceed after reviewing it.', 'guided-range-caption guided-range-explanation'));
+    estimate.appendChild(element('p', 'This price is based on your answers. We’ll review your photos and confirm your price in a firm proposal. You decide whether to proceed after reviewing it.', 'guided-range-caption guided-range-explanation'));
     var openingGuide = typeof document.querySelector === 'function' && document.querySelector('[data-power-guide-opening]');
     var guideNote;
     if (openingGuide) {
@@ -77,52 +107,29 @@
     guideNote.dataset.powerGuideTeaser = '';
     estimate.appendChild(guideNote);
     if (state.panel_inventory_status === 'multiple_unsure_main') estimate.appendChild(element('p', "Panel arrangement still needs Key's review.", 'guided-range-condition'));
-    if (starting) estimate.appendChild(element('p', 'This starting estimate allows for 45 feet of wiring. Key will review your longer route and ask for measurements if needed before quoting the exact price.', 'guided-range-condition'));
+    if (starting) estimate.appendChild(element('p', 'This starting price allows for 45 feet of wiring. Key will review your longer route and ask for measurements if needed before preparing your proposal.', 'guided-range-condition'));
     
     var scope = element('section', '', 'guided-range-included guided-range-card guided-scope-always-visible');
-    scope.appendChild(element('h2', "What's included"));
-    scope.appendChild(element('p', summary(snapshot), 'guided-package-summary'));
-    var list = element('ul', '', 'guided-scope guided-scope-always-visible');
-    var rows = {};
-    snapshot.scope_rows.forEach(function (row) { rows[row.key] = row; });
-    function scopeRow(key, description, artwork, title, image) {
-      var item = element('li', '', 'guided-scope-row');
-      item.dataset.scopeKey = key;
-      var scopeImages = {
-        installation: '/assets/images/work-full-install.jpg',
-        system_walkthrough: '/assets/product-images/system-walkthrough.jpg',
-        panel_guide: '/assets/product-images/panel-operating-guide.jpg',
-        permit_and_required_inspection: '/assets/product-images/permit-inspection-photo.jpg',
-        one_year_workmanship_support: '/assets/product-images/workmanship-support.jpg'
-      };
-      var imageSrc = image || scopeImages[key] || (artwork && (basis === '30' || basis === '50') ? '/assets/product-images/' + artwork + '-' + basis + 'amp.jpg' : null);
-      if (imageSrc) {
-        var img = element('img'); img.loading = 'lazy'; img.decoding = 'async'; img.width = 60; img.height = 60; img.alt = ''; img.src = imageSrc; item.appendChild(img);
-      } else {
-        var icon = element('span', '', 'guided-scope-icon'); icon.setAttribute('aria-hidden', 'true');
-        var paths = {
-          installation: '<path d="m3 11 9-8 9 8v10h-6v-7H9v7H3Z"/>',
-          panel_guide: '<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h4"/>',
-          permit_and_required_inspection: '<path d="M7 4H4v17h16V4h-3M8 2h8v5H8zM8 14l3 3 5-6"/>',
-          one_year_workmanship_support: '<path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6zM8 12l3 3 5-6"/>'
-        };
-        icon.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="1.7">' + (paths[key] || paths.installation) + '</svg>'; item.appendChild(icon);
-      }
-      var copy = element('div'); copy.appendChild(element('strong', title || scopeText(rows[key])[0])); copy.appendChild(element('span', description || scopeText(rows[key])[1])); item.appendChild(copy); list.appendChild(item); return item;
+    scope.appendChild(element('h2', 'What’s included'));
+    var list = element('ul', '', 'bpp-included-list guided-scope-always-visible');
+    list.setAttribute('role', 'list');
+    function line(icon, keys, label) {
+      var row = element('li');
+      row.setAttribute('data-scope-key', keys[0]);
+      if (icon === 'power') row.setAttribute('data-scope-detail', 'power_transfer');
+      row.setAttribute('data-scope-keys', keys.join(' '));
+      row.appendChild(includedIcon(icon));
+      row.appendChild(element('span', label));
+      list.appendChild(row);
     }
-    scopeRow('metal_outdoor_connection_box', null, 'inlet');
-    scopeRow('heavy_duty_compatible_cord', null, 'cord');
-    scopeRow('installation');
-    var transfer = scopeRow('installation', 'A panel-matched safety interlock prevents utility and generator power from feeding the panel at the same time.', null, 'Panel-matched power transfer system', '/assets/product-images/generator-interlock-closeup.webp');
-    transfer.children[0].alt = 'Gold generator interlock mounted on an electrical panel';
-    transfer.dataset.scopeDetail = 'power_transfer';
-    scopeRow('system_walkthrough', null, null, 'System walkthrough');
-    scopeRow('panel_guide', null, null, 'Step-by-step panel guide');
-    scopeRow('permit_and_required_inspection');
-    var guarantee = scopeRow('one_year_workmanship_support', scopeText(rows.one_year_workmanship_support)[1]); guarantee.classList.add('guided-range-guarantee');
+    line('power', ['metal_outdoor_connection_box'], 'Outdoor inlet & safety interlock');
+    line('home', ['installation', 'heavy_duty_compatible_cord'], 'Installation & matching cord');
+    line('permit', ['permit_and_required_inspection'], 'Permit fee & inspection');
+    line('book', ['system_walkthrough', 'panel_guide'], 'Walkthrough & panel guide');
+    line('shield', ['one_year_workmanship_support'], coverage(snapshot));
     scope.appendChild(list);
-    
+
     return { estimate: estimate, scope: scope };
   }
-  window.BPPGuidedEstimate = { alwaysVisibleScope: true, usable: usable, cards: cards, summary: summary };
+  window.BPPGuidedEstimate = { alwaysVisibleScope: true, usable: usable, cards: cards, summary: summary, coverage: coverage };
 })();

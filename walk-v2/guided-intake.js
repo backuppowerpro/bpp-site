@@ -59,6 +59,16 @@
   var entryURL = new URL(location.href);
   entryURL.searchParams.delete('t');
   var landing = document.querySelector('[data-first-phase-landing] [data-readiness-landing]');
+  // Copy only the standard inclusions, before any price or saved request is loaded.
+  var landingPackage = landing && landing.querySelector('.bpp-landing-package');
+  var priceItems = flow.querySelector('.bpp-package ul');
+  if (landingPackage && priceItems) {
+    var items = priceItems.cloneNode(true);
+    var warranty = items.querySelector('[data-package-coverage]');
+    if (warranty) warranty.removeAttribute('data-package-coverage');
+    landingPackage.appendChild(items);
+    landingPackage.hidden = false;
+  }
   // The optional first-phase presentation must not replace the supported
   // contact-first bridge when that static admission mode is selected.
   if (landing && flow.dataset.anonymousEntry === 'contact-first-compatible') {
@@ -73,9 +83,46 @@
   function budgetEnabled() {
     return flow.hasAttribute('data-budget-estimate-flow') && !state.token && !state.protectedEntry && !state.editing && !state.pending && !contactFirstAnonymous();
   }
+  // Only the displayed amounts. A starting price has no public upper bound.
+  // An offer number belongs to one rendering. Reloads and copied tabs can share a visit.
+  function nextOfferNumber() {
+    try {
+      return 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647);
+    } catch (_) { return null; }
+  }
+  function recordOffer(snapshot) {
+    var from = snapshot.pricing_context.estimate_kind === 'starting_at';
+    var lower = snapshot.low_cents;
+    var upper = snapshot.high_cents;
+    var number = nextOfferNumber();
+    var result = { offer_no: number, low_cents: lower,
+      price_kind: from ? 'starting_at' : lower === upper ? 'fixed' : 'range' };
+    if (!from) result.high_cents = upper;
+    return result;
+  }
+  function reportBump(reason) {
+    try { WALK.ph('walk_v2_funnel_friction', { reason: reason }); } catch (_) {}
+  }
   var budgetSnapshot = null;
   var budgetRequest = 0;
   var budgetForContact = null;
+  var previewDecision = null;
+  function previewPresentation() {
+    var shell=flow.querySelector('[data-screen="contact"]');
+    var box=shell.querySelector('.guided-estimate-card');
+    var heading=initialPhotoRoot.querySelector('h2');
+    var fits=Boolean(previewDecision && budgetEnabled() && !inlineEstimate && state.screen==='contact' && estimatePreview && previewDecision.key===JSON.stringify(draft()) && previewDecision.snapshot.preview_hash===estimatePreview.preview_hash);
+    if (box) box.hidden = fits;
+    if (heading) {
+      if (fits && !initialPhotoRoot.hidden) { heading.setAttribute('role','heading'); heading.setAttribute('aria-level','1'); }
+      else { heading.removeAttribute('aria-level'); heading.removeAttribute('role'); }
+    }
+    if (fits) {
+      var photo=contactCard.hidden;
+      flow.querySelector('[data-guided-position]').textContent=photo?'Panel photo':'Your details';
+      shell.setAttribute('aria-label',photo?'Your panel photo':'Your contact details');
+    }
+  }
   function loadBudgetEstimate(focusIntent) {
     var screen = flow.querySelector('[data-screen="budget-estimate"]');
     var status = screen.querySelector('[data-budget-status]');
@@ -89,7 +136,7 @@
     card.hidden = true;
     actions.hidden = true;
     retry.hidden = true;
-    status.textContent = 'Preparing your estimate…';
+    status.textContent = 'Preparing your price…';
     focusTarget(status, { preventScroll: true }, focusIntent);
     Promise.resolve().then(function () { return cached || WALK.previewRange(JSON.parse(key)); }).then(function (snapshot) {
       if (request !== budgetRequest || state.screen !== 'budget-estimate' || key !== JSON.stringify(draft())) return;
@@ -98,17 +145,28 @@
       var format = function (cents) { return new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',minimumFractionDigits:cents % 100 ? 2 : 0}).format(cents / 100); };
       var from = snapshot.pricing_context.estimate_kind === 'starting_at';
       var range = !from && snapshot.high_cents !== snapshot.low_cents;
+      card.querySelector('#budget-estimate-heading').textContent = from ? 'Your starting price' : range ? 'Your price range' : 'Your preliminary price';
       var distance = { about_5: 'about 5 ft', '5_10': '5–10 ft', '10_20': '10–20 ft', '20_40': '20–40 ft', over_40: 'over 40 ft' }[state.distance];
       card.querySelector('[data-budget-estimate-price]').textContent = (from ? 'From ' : '') + format(snapshot.low_cents) + (range ? '–' + format(snapshot.high_cents) : '');
-      card.querySelector('[data-budget-estimate-basis]').textContent = 'Based on a ' + basis + '-amp connection and ' + distance + ' of installed wiring.';
-      actions.querySelector('[data-budget-accept]').textContent = range ? 'Yes, this range fits my budget' : 'Yes, this estimate fits my budget';
-      budgetSnapshot = { key: key, snapshot: snapshot };
+      card.querySelector('[data-budget-estimate-basis]').textContent = basis + ' amps · ' + distance + ' of wiring';
+      actions.querySelector('[data-budget-accept]').textContent = range ? 'Yes, this range fits my budget' : 'Yes, this price fits my budget';
+      var coverage = card.querySelector('[data-package-coverage]');
+      if (coverage) coverage.textContent = BPPGuidedEstimate.coverage(snapshot);
+      card.querySelectorAll('[data-review-only-condition]').forEach(function(n){n.remove()});
+      if (from || draft().panel_inventory_status === 'multiple_unsure_main') {
+        var conditional = BPPGuidedEstimate.cards(snapshot, { panel_inventory_status: draft().panel_inventory_status }, {alwaysVisibleScope:true});
+        conditional.estimate.querySelectorAll('.guided-range-condition').forEach(function(n){
+          n.className='bpp-price-assurance'; n.setAttribute('data-review-only-condition','');
+          card.insertBefore(n,card.querySelector('.bpp-package'));
+        });
+      }
+      budgetSnapshot = { key: key, snapshot: snapshot, displayed: recordOffer(snapshot) };
       status.textContent = ''; card.hidden = false; actions.hidden = false;
-      WALK.ph('walk_v2_funnel_estimate_view', { estimate_type: from ? 'starting_at' : range ? 'range' : 'fixed' });
+      WALK.ph('walk_v2_funnel_estimate_view', Object.assign({ estimate_type: budgetSnapshot.displayed.price_kind }, budgetSnapshot.displayed));
       focusTarget(card.querySelector('h2'), { preventScroll: true }, focusIntent);
     }).catch(function () {
       if (request !== budgetRequest || state.screen !== 'budget-estimate') return;
-      status.textContent = 'Your estimate could not load. Your setup answers are still here.';
+      status.textContent = 'Your price could not load. Your setup answers are still here.';
       retry.hidden = false;
       WALK.ph('walk_v2_funnel_estimate_error');
       focusTarget(status, { preventScroll: true }, focusIntent);
@@ -196,9 +254,13 @@
   }
   function updateEstimateHeading(view) {
     var firstName = acceptedFirstName(view);
-    flow.querySelector('[data-guided-position]').textContent = firstName ? firstName + '’s estimate' : 'Your estimate';
+    flow.querySelector('[data-guided-position]').textContent = firstName ? firstName + '’s request' : 'Your request';
   }
   function inlineShell(view) {
+    // A validation failure can return to the same accepted price. The draft and hash are checked again on display.
+    if (view || state.token) previewDecision = null;
+    var savedBox=flow.querySelector('[data-screen="contact"] .guided-estimate-card');
+    if (savedBox) savedBox.hidden = true;
     if (landing) { landing.hidden = true; document.body.classList.remove('readiness-landing-active'); }
     // A prior accepted receipt keeps its presentation through Back and read-only retry.
     if (entryURL.searchParams.get('estimate') === 'received') {
@@ -212,7 +274,8 @@
     document.body.dataset.activeScreen = 'contact';
     document.getElementById('mainPage').dataset.screenLabel = 'Quote walk: guided details';
     activeScreen.classList.add('guided-saved');
-    activeScreen.setAttribute('aria-label', 'Your estimate and request');
+    activeScreen.setAttribute('aria-label', 'Your request');
+    flow.querySelector('[data-terminal-edit-cancel]').hidden = true;
     progress.hidden = false;
     updateEstimateHeading(view);
     flow.querySelector('[data-guided-back]').hidden = true;
@@ -231,6 +294,8 @@
       var cards = BPPGuidedEstimate.cards(snapshot, savedState || {}, { alwaysVisibleScope: true });
       layout.prepend(cards.estimate); layout.appendChild(cards.scope);
     }
+    // The protected editor and read-only receipt do not ask for another price decision.
+    layout.querySelector('.guided-estimate-card').hidden = true;
     estimatePreview = snapshot;
     flow.querySelector('[data-estimate-status]').textContent = '';
     layout.hidden = false;
@@ -241,13 +306,13 @@
     if (estimatePreview) return;
     hydrate({ quote_walk_v2: original.walkDraft });
     var generation = ++inlinePreviewGeneration;
-    flow.querySelector('[data-estimate-status]').textContent = 'Loading your saved estimate...';
+    flow.querySelector('[data-estimate-status]').textContent = 'Loading your saved price...';
     WALK.previewRange(original.walkDraft).then(function (snapshot) {
       if (generation !== inlinePreviewGeneration || !inlineEstimate || !state.pending) return;
       if (!BPPGuidedEstimate.usable(snapshot) || snapshot.preview_hash !== original.estimatePreviewHash) throw new Error('estimate_changed');
       renderInlineEstimate(snapshot, original.walkDraft);
     }).catch(function () {
-      if (generation === inlinePreviewGeneration && inlineEstimate && state.pending) flow.querySelector('[data-estimate-status]').textContent = 'Your estimate could not refresh. We are checking the same saved request.';
+      if (generation === inlinePreviewGeneration && inlineEstimate && state.pending) flow.querySelector('[data-estimate-status]').textContent = 'Your price could not refresh. We are checking the same saved request.';
     });
   }
   function editInlineDetails() {
@@ -256,7 +321,7 @@
     var savedState = state.view && state.view.quote_walk_v2 || {};
     if (!flow.querySelector('.guided-estimate-card')) {
       if (!BPPGuidedEstimate.usable(savedState.current_range_snapshot)) {
-        recovery('Your saved estimate could not load.', 'Try again to check your saved estimate before changing your details.', function () { loadProtected(); }, false); return;
+        recovery('Your saved price could not load.', 'Try again to check your saved price before changing your details.', function () { loadProtected(); }, false); return;
       }
       renderInlineEstimate(savedState.current_range_snapshot, savedState);
     }
@@ -266,7 +331,7 @@
     contact(); mountedContact.hydrate(state.view);
     show('contact', { replace: true });
     flow.querySelector('[data-terminal-edit-cancel]').hidden = false;
-    flow.querySelector('[data-terminal-edit-cancel]').textContent = entryURL.searchParams.get('estimate') === 'received' ? 'Back to confirmation' : 'Back to estimate';
+    flow.querySelector('[data-terminal-edit-cancel]').textContent = entryURL.searchParams.get('estimate') === 'received' ? 'Back to confirmation' : 'Back to price';
     requestCard.dataset.requestPhase = 'form';
     revealHeading(flow.querySelector('#contact-heading'));
   }
@@ -279,7 +344,8 @@
   async function showInlineConfirmation(view) {
     if (terminalDestination(view)) { inlineEstimate = false; WALK.routeFromState(state.token, view, true); return; }
     if (!WALK.isGuidedJourney(view, state.token) || !BPPEstimateTerminal.confirmed(view, inlineExpected)) {
-      recovery('Your saved request needs a check.', 'We could not confirm the current estimate and photo review request. Try again to check this saved request.', function () { loadProtected(); }, false);
+      reportBump('receipt_load_failed');
+      recovery('Your saved request needs a check.', 'We could not confirm the current price and photo review request. Try again to check this saved request.', function () { loadProtected(); }, false);
       return;
     }
     entryURL.searchParams.delete('edit'); entryURL.searchParams.set('estimate', 'received');
@@ -287,8 +353,9 @@
     ++inlinePreviewGeneration; inlineEditing = false;
     renderInlineEstimate(view.quote_walk_v2.current_range_snapshot, view.quote_walk_v2);
     inlineShell(view); terminalCard.hidden = false;
-    flow.querySelector('.guided-range-utilities').hidden = false;
+    flow.querySelector('.guided-range-utilities').hidden = true;
     requestCard.dataset.requestPhase = 'confirmed';
+    progress.hidden = true;
     var currentView = view, currentToken = state.token, generation = protectedReadGeneration;
     await BPPGuidedPhotos.mount({ inlineEstimate: true, token: currentToken, view: view, content: terminalCard,
       currentView: function () { return currentView; },
@@ -298,7 +365,7 @@
       state: function () { return currentView.quote_walk_v2 || {}; },
       review: function () { return (currentView.quote_walk_v2 || {}).photo_review || {}; },
       guard: function () { return inlineEstimate && !inlineEditing && generation === protectedReadGeneration && currentToken === state.token && currentView === state.view; },
-      focus: function () { var h = terminalCard.querySelector('h2'); if (h) revealHeading(h); },
+      focus: function () { var h = terminalCard.querySelector('h1, h2'); if (h) revealHeading(h); },
       editDetails: editInlineDetails,
       load: async function () {
         var fresh = await WALK.view(currentToken);
@@ -313,6 +380,17 @@
       },
       error: function () {}
     });
+    if (!terminalCard.hidden && generation === protectedReadGeneration && currentToken === state.token && !inlineEditing) {
+      var confirmedHead = terminalCard.querySelector('h1, h2');
+        if (confirmedHead) {
+          flow.querySelector('[data-guided-position]').textContent = 'Your request';
+          flow.querySelector('[data-screen="contact"]').setAttribute('aria-label', 'Your request');
+          if (confirmedHead.tagName !== 'H1') {
+          confirmedHead.setAttribute('role','heading'); confirmedHead.setAttribute('aria-level','1');
+        }
+          window.scrollTo({top:0,behavior:'instant'});
+      }
+    }
     if (!inlineEndingViewed && !terminalCard.hidden && generation === protectedReadGeneration && currentToken === state.token && !inlineEditing) {
       inlineEndingViewed = true;
       WALK.ph('walk_v2_screen_view', { screen: 'guided_photos-later' });
@@ -510,12 +588,12 @@
     document.body.dataset.activeScreen = screen;
     document.getElementById('mainPage').dataset.screenLabel = screen === 'connection' || contactFirstAnonymous() ? 'Landing page (interactive, mobile)' : 'Quote walk: guided details';
     progress.hidden = contactFirstAnonymous() || (screen === 'connection' && (!landing || state.token || state.protectedEntry)) || screen === 'recovery' || screen === 'help';
-    flow.querySelector('[data-guided-position]').textContent = { connection: 'Outlets', location: 'Panel', distance: 'Distance', 'budget-estimate': 'Estimate', 'budget-exit': 'Next steps', contact: inlineEstimate ? 'Your estimate' : state.token ? 'Details' : 'Your estimate' }[screen] || '';
+    flow.querySelector('[data-guided-position]').textContent = { connection: 'Outlets', location: 'Panel', distance: 'Distance', 'budget-estimate': 'Price', 'budget-exit': 'Next steps', contact: inlineEstimate ? 'Your request' : state.token ? 'Details' : 'Panel photo' }[screen] || '';
     refreshChoices(); refreshSaves();
     updateDraftNote();
     if (screen === 'budget-estimate') loadBudgetEstimate(options.focusIntent || (window.BPPPointerFocus && BPPPointerFocus.capture()));
-    if (screen === 'contact' && inlineEstimate && inlineEditing) { activeScreen.setAttribute('aria-label', 'Your estimate and contact details'); contact(); refreshInitialGate(); }
-    else if (screen === 'contact') { activeScreen.removeAttribute('aria-labelledby'); activeScreen.setAttribute('aria-label', state.token ? 'Your contact details' : 'Your estimate and panel photo'); contact(); refreshInitialGate(); if (!state.token && !contactFirstAnonymous()) loadEstimate(false, options.focusIntent); }
+    if (screen === 'contact' && inlineEstimate && inlineEditing) { activeScreen.setAttribute('aria-label', 'Your contact details'); contact(); refreshInitialGate(); }
+    else if (screen === 'contact') { activeScreen.removeAttribute('aria-labelledby'); activeScreen.setAttribute('aria-label', state.token ? 'Your contact details' : 'Your price and panel photo'); contact(); refreshInitialGate(); if (!state.token && !contactFirstAnonymous()) loadEstimate(false, options.focusIntent); }
     flow.querySelector('[data-terminal-edit-cancel]').hidden = !(inlineEstimate && inlineEditing && screen === 'contact');
     if (!options.noHistory) {
       // Only a logical screen and instance marker enter history, never answers or identity.
@@ -524,7 +602,7 @@
       history[options.replace ? 'replaceState' : 'pushState'](navigationState, '', entryURL.pathname + entryURL.search);
     }
     if (!options.noFocus) {
-      var heading = activeScreen.querySelector('h1, h2');
+      var heading = Array.from(activeScreen.querySelectorAll('h1, h2')).find(function(n){return !n.closest('[hidden]')});
       if (heading && screen !== 'budget-estimate') focusTarget(heading, { preventScroll: true }, options.focusIntent);
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
@@ -545,7 +623,7 @@
     estimatePreview = null; previewDraft = selected; acceptedInitialRange = '';
     refreshInitialGate();
     layout.querySelectorAll('.guided-estimate-card, .guided-range-included').forEach(function (node) { node.remove(); });
-    status.textContent = 'Preparing your estimate...';
+    status.textContent = 'Preparing your price...';
     layout.hidden = true;
     mountedContact.refresh();
     if (window.BPPQuoteWalkEstimateLoading) BPPQuoteWalkEstimateLoading.show('estimate', focusIntent);
@@ -565,13 +643,13 @@
       initialPhoto.invalidate(); refreshInitialGate();
     } catch (_) {
       if (request !== previewRequest) return;
-      status.textContent = 'Your estimate could not load. Your setup answers are still here.';
+      status.textContent = 'Your price could not load. Your setup answers are still here.';
       var again = document.createElement('button'); again.type = 'button'; again.className = 'cta qw-primary-action'; again.textContent = 'Try again';
       again.onclick = function () { loadEstimate(true); }; status.appendChild(again);
     } finally {
       if (request === previewRequest && state.screen === 'contact' && !state.pending) {
         if (window.BPPQuoteWalkEstimateLoading) BPPQuoteWalkEstimateLoading.hide();
-        var heading = !layout.hidden && layout.querySelector('.guided-estimate-card h1');
+        var heading = !layout.hidden && Array.from(layout.querySelectorAll('h1, h2')).find(function(n){return !n.closest('[hidden]')});
         if (heading) { heading.tabIndex = -1; focusTarget(heading, { preventScroll: true }, focusIntent); }
         else { status.tabIndex = -1; focusTarget(status, { preventScroll: true }, focusIntent); }
       }
@@ -593,7 +671,8 @@
       var protectedPhotoEdit = contactCard.querySelector('[data-edit-initial-photo]');
       if (protectedPhotoEdit) protectedPhotoEdit.hidden = true;
       if (initialPhotoTimeHost) initialPhotoTimeHost.hidden = true;
-      contactCard.hidden = !inlineEditing;
+      // The replay body is locked until the server can confirm what it saved.
+      contactCard.hidden = !inlineEditing || !recoveryPanel.hidden;
       requestCard.classList.add('guided-request-form');
       if (mountedContact) mountedContact.refresh();
       return;
@@ -627,7 +706,7 @@
     if (anonymous && !contactWasVisible && !contactCard.hidden) WALK.ph('walk_v2_screen_view', { screen: 'guided_contact' });
     if (requestCard) requestCard.classList.toggle('guided-request-form', anonymous && !contactCard.hidden);
     var revealAnnouncement = flow.querySelector('[data-contact-reveal-announcement]');
-    var revealCopy = anonymous && !contactCard.hidden ? 'Estimate range selected. Contact form ready.' : revisingPhoto ? 'Photo controls are open. Your typed details are kept in this tab.' : '';
+    var revealCopy = anonymous && !contactCard.hidden ? 'Price selected. Contact form ready.' : revisingPhoto ? 'Photo controls are open. Your typed details are kept in this tab.' : '';
     if (revealAnnouncement && revealAnnouncement.textContent !== revealCopy) revealAnnouncement.textContent = revealCopy;
     flow.querySelector('[data-screen="contact"]').classList.toggle('guided-contact-revealed', anonymous && !contactCard.hidden);
     if (anonymous && !revisingPhoto && contactWasVisible && contactCard.hidden && contactFocusLost && state.screen === 'contact' && !initialPhotoRoot.hidden) {
@@ -637,10 +716,11 @@
     if (contactCard.hidden && mountedContact) mountedContact.closeSuggestions();
     initialAccept.disabled = !ready || !initialPhoto.submissionReady() || state.busy || Boolean(state.pending);
     initialAccept.hidden = anonymous && initialContactAllowed();
-    initialAccept.textContent = 'Submit photos';
+    initialAccept.textContent = 'Continue to my details';
     var checkingPhoto = initialPhotoRoot.getAttribute('aria-busy') === 'true';
-    initialHint.textContent = initialContactAllowed() ? 'Estimate range selected. Your panel photo is saved.' : checkingPhoto ? 'Wait for your photo to be confirmed before continuing.' : ready ? '' : 'Complete the photo step above to continue.';
+    initialHint.textContent = initialContactAllowed() ? 'Price selected. Your panel photo is saved.' : checkingPhoto ? 'Wait for your photo to be confirmed before continuing.' : ready ? '' : 'Complete the photo step above to continue.';
     initialHint.hidden = !initialHint.textContent;
+    previewPresentation();
     if (mountedContact) mountedContact.refresh();
     rememberUnsent(false);
   }
@@ -698,7 +778,7 @@
     // A server receipt is the only authority for the saved-review message.
     inlineEstimate = false;
     recovery('Your request is saved for address review.',
-      'Key will review the address and contact details you submitted. Your installation area and quote are not confirmed, and the preliminary range has not been accepted. You do not need to keep trying the same address.',
+      'Key will review the address and contact details you submitted. Your installation area and price are not confirmed, and the preliminary range has not been accepted. You do not need to keep trying the same address.',
       function () {
         entryURL.searchParams.set('edit', 'details');
         loadProtected();
@@ -844,6 +924,8 @@
     var contactHelper = flow.querySelector('[data-screen="contact"] .helper');
     var communicationChoices = flow.querySelector('[data-communication-choices]');
     if (communicationChoices) communicationChoices.hidden = Boolean(state.token);
+    var workflowNote = flow.querySelector('[data-quote-contact-workflow]');
+    if (workflowNote) workflowNote.hidden = Boolean(state.token);
     // Only the new guided intake has a durable guide-choice adapter. Retained
     // contact-first requests keep their existing quote/text controls and path.
     var guideOfferLabel = guideOffer && guideOffer.closest('label');
@@ -868,7 +950,7 @@
       requireEmail: true,
       entryURL: entryURL.href,
       token: state.token,
-      submitLabel: state.token ? 'Save my details' : contactFirstAnonymous() ? 'Continue' : 'Send my quote request',
+      submitLabel: state.token ? 'Save my details' : contactFirstAnonymous() ? 'Continue' : 'Request my proposal',
       canSubmit: function () { return contactActive() && !state.pendingUnknown && !state.pendingConflict && !state.pending && !state.busy && (state.token ? state.verified : eligible() && (contactFirstAnonymous() || Boolean(estimatePreview && previewDraft === JSON.stringify(draft()) && initialSubmissionAllowed()))); },
       walkDraft: state.token || contactFirstAnonymous() ? null : draft,
       estimatePreview: contactFirstAnonymous() ? null : function () { return estimatePreview && estimatePreview.preview_hash; },
@@ -936,6 +1018,7 @@
       retained = sessionStorage.getItem(PENDING_KEY) === body;
     } catch (_) {}
     if (!retained) {
+      reportBump(state.pendingNotSent ? 'submit_unsent' : 'submit_uncertain');
       state.busy = false;
       recovery(state.pendingNotSent ? 'Your request has not been sent.' : 'Your request needs a connection check.',
         state.pendingNotSent ? 'This browser could not keep your request for a safe retry. Keep this page open and try again.' : 'Your details may already be saved. This browser could not keep the same request for a safe retry. Keep this page open and try again.',
@@ -956,6 +1039,7 @@
     var original = JSON.parse(body);
     if (response && response.ok && TOKEN.test(token)) {
       if (original.serviceAreaPolicy === 'bpp-seven-counties-2026-11-11-v1' && result.service_area_policy !== original.serviceAreaPolicy) {
+        reportBump('submit_uncertain');
         recovery('Your request needs a connection check.', 'Your details may already be saved. Keep this page open and try again to check this same request before continuing.', retryIntake, false);
         return;
       }
@@ -963,6 +1047,7 @@
           || !result.emailPromotionsChoice || result.emailPromotionsChoice.version !== original.emailPromotionsChoice.version
           || result.emailPromotionsChoice.promotions !== original.emailPromotionsChoice.promotions
           || result.emailPromotionsChoice.dispatch_enabled !== false)) {
+        reportBump('submit_uncertain');
         recovery('Your request needs a connection check.', 'Your details may already be saved. Keep this page open and try again to check this same request before continuing.', retryIntake, false);
         return;
       }
@@ -980,7 +1065,8 @@
         && result.initialPanelPhotoStageRevision === expectedPhotos.stageRevision
       );
       if (original.walkDraft && (result.intakeContract !== CONTRACT || expectedPhotos && (result.initialPanelPhotoSaved !== true || result.initialPanelPhotoId !== expectedPhotos.photoId || !UUID.test(result.initialPanelPhotoMediaId || '') || !collectionAcknowledged))) {
-        recovery('Your request needs a connection check.', 'Your details may already be saved. Please use your saved link or contact Backup Power Pro for help.', function () { return retryIntake(); }, false);
+        reportBump('submit_uncertain');
+        recovery('Your request needs a connection check.', 'Your details may already be saved. Please use your saved link or contact Backup Power Pro for help.', retryIntake, false);
         return;
       }
       if (original.initialPanelPhoto) initialPhoto.consume();
@@ -1074,6 +1160,7 @@
           if (error && error.body && ['range_preview_changed', 'readiness_incomplete', 'stale_journey_version', 'range_not_current'].indexOf(error.body.error) !== -1) {
             clearPending(body); WALK.go('range.html', token, null, true, focusIntent); return;
           }
+          reportBump('saved_handoff_failed');
           recovery('Your details are saved.', 'The next step could not open. Try again to continue this same request.', retryIntake, false);
           return;
         }
@@ -1095,13 +1182,25 @@
       await loadProtected();
       return;
     }
+    // A retained contact-first page can receive an explicit acceptance with
+    // no saved link. It conveys no authority to view an existing request.
+    if (response && response.ok && !original.walkDraft && !original.existingToken &&
+        result.success === true && result.accepted === true && result.preReadToken === null) {
+      clearPending(body);
+      clearUnsent();
+      reportBump('submit_uncertain');
+      recovery("We couldn't open this request.", 'This form cannot open an existing saved Quote Walk. Use your saved Quote Walk link, or call Backup Power Pro for help.', null, true);
+      return;
+    }
     if (response && response.status === 422 && result.error === 'outside_service_area') {
+      reportBump('service_area');
       clearPending(body);
       if (initialPhoto) initialPhoto.lock(false);
       outsideServiceArea({ contact_name: [original.firstName, original.lastName].filter(Boolean).join(' '), phone: original.phone, email: original.email, address: original.address });
       return;
     }
     if (response && (response.status === 400 || response.status === 422) && result.error !== 'intake_replay_payload_mismatch') {
+      reportBump('submit_rejected');
       clearPending(body);
       state.busy = false;
       if (!state.token) { inlineEstimate = false; ++inlinePreviewGeneration; }
@@ -1127,11 +1226,13 @@
     var expired = response && (response.status === 410 || result.error === 'intake_retry_expired' || result.error === 'intake_payload_conflict');
     if (expired) {
       clearPending(body);
+      reportBump('expired');
       recovery("We couldn't recover this submission.", 'Use a saved Quote Walk link if you have one, or contact Backup Power Pro before starting again.', null, true);
       return;
     }
+    reportBump(response && response.status === 429 ? 'too_many_tries' : 'submit_uncertain');
     var message = response && response.status === 429 ? 'Too many tries too quickly. Wait one minute, then try again.' : 'The response did not arrive. Try again to check this same request. Your details will not be submitted as a new request.';
-    recovery("We're checking whether your details saved.", message, function () { return retryIntake(); }, false);
+    recovery("We're checking whether your details saved.", message, retryIntake, false);
   }
   function hydrate(view) {
     var v = view.quote_walk_v2 || {};
@@ -1215,6 +1316,9 @@
     } catch (error) {
       if (readGeneration !== protectedReadGeneration || currentToken !== state.token || state.pendingConflict || state.pendingUnknown) return;
       state.verified = false;
+      if (inlineEstimate && !entryURL.searchParams.get('edit') && (inlineExpected || entryURL.searchParams.get('estimate') === 'received')) {
+        reportBump('receipt_load_failed');
+      }
       var permanent = ['expired', 'missing'].indexOf(WALK.classifyRecoveryError(error)) !== -1;
       recovery(permanent ? "We couldn't open this saved request." : 'Your saved request could not load.', permanent ? 'Use your saved Quote Walk link, or start a new Quote Walk.' : 'Try again to open your saved answers.', permanent ? null : function () { loadProtected(options); }, permanent);
     }
@@ -1282,7 +1386,7 @@
       outlet: ['Look at the outlets on the generator.', 'Compare the outlet shape and the markings beside it with these examples.', 'Choose my outlet'],
       mismatch: ['A compatible generator is needed for this service.', 'Use the outlet shape and label together. Save this link and return when you can check a compatible generator.', 'Back to outlet question'],
       'no-generator': ['A compatible generator is needed for this service.', 'Save this link and return when you can check a compatible generator.', 'Back to outlet question'],
-      panel: ['Common places to look', "Check the garage, basement, outside wall, closet or utility area. This illustration is an identification example. Keep your electrical panel closed. Don't open electrical equipment or remove covers. If you cannot identify it safely, save this link and return when you can confirm the panel. We need its location to prepare your online estimate.", 'Back to panel choices'],
+      panel: ['Common places to look', "Check the garage, basement, outside wall, closet or utility area. Open only the hinged panel door. Leave the cover and all screws in place. If the panel is damaged or the door won’t open easily, stop and call Key.", 'Back to panel choices'],
       distance: ["Check the route when you're home.", 'You only need an approximate distance. If you cannot check now, save this link for later.', 'Back to distance question']
     };
     var words = texts[kind] || texts.outlet;
@@ -1298,8 +1402,8 @@
     }
     if (kind === 'panel') {
       var example = document.createElement('figure'); example.className = 'guided-outlet-reference';
-      var image = document.createElement('img'); image.addEventListener('error', function () { example.hidden = true; }); image.src = '/walk-v2/closed-panel-example.jpg'; image.alt = 'Illustration of a closed electrical panel on a plain wall'; image.width = image.height = 900; image.decoding = 'async';
-      var caption = document.createElement('figcaption'); caption.textContent = 'Example illustration: keep the whole panel closed.';
+      var image = document.createElement('img'); image.addEventListener('error', function () { example.hidden = true; }); image.src = '/walk-v2/panel-door-open-example.webp'; image.alt = 'Panel with the breaker door open and its cover in place'; image.width = image.height = 900; image.decoding = 'async';
+      var caption = document.createElement('figcaption'); caption.textContent = 'Example of a regular panel.';
       example.appendChild(image); example.appendChild(caption); examples.appendChild(example);
     }
     show('help', { noHistory: options.noHistory === true });
@@ -1308,15 +1412,16 @@
     var button = event.target.closest('button');
     if (!button || button.disabled || button.closest('[hidden]') || state.busy || state.pending) return;
     if (budgetEnabled() && button.hasAttribute('data-budget-retry') && state.screen === 'budget-estimate') {
+      reportBump('price_retry');
       loadBudgetEstimate(window.BPPPointerFocus && BPPPointerFocus.capture());
     } else if (budgetEnabled() && button.hasAttribute('data-budget-accept') && state.screen === 'budget-estimate') {
       if (!budgetSnapshot || budgetSnapshot.key !== JSON.stringify(draft())) return;
-      WALK.ph('walk_v2_funnel_budget_tap', { decision: 'fits' });
-      budgetForContact = budgetSnapshot;
+      WALK.ph('walk_v2_funnel_budget_tap', Object.assign({ decision: 'fits' }, budgetSnapshot.displayed));
+      budgetForContact = budgetSnapshot; previewDecision = budgetSnapshot;
       show('contact');
     } else if (budgetEnabled() && button.hasAttribute('data-budget-decline') && state.screen === 'budget-estimate') {
       if (!budgetSnapshot || budgetSnapshot.key !== JSON.stringify(draft())) return;
-      WALK.ph('walk_v2_funnel_budget_tap', { decision: 'outside_budget' });
+      WALK.ph('walk_v2_funnel_budget_tap', Object.assign({ decision: 'outside_budget' }, budgetSnapshot.displayed));
       show('budget-exit');
     } else if (budgetEnabled() && button.hasAttribute('data-budget-return') && state.screen === 'budget-exit') {
       show('budget-estimate');
@@ -1371,8 +1476,14 @@
       if (helpTrigger && !helpTrigger.closest('[hidden]')) focusTarget(helpTrigger);
     }
   });
-  retryButton.addEventListener('click', function () { if (retry && !state.busy) retry(); });
+  retryButton.addEventListener('click', function () {
+    if (!retry || state.busy) return;
+    // This button can also edit an address, open a saved request or load newer answers.
+    if (retry === retryIntake || retry === saveAnswers) reportBump('recovery_retry');
+    retry();
+  });
   newButton.addEventListener('click', function () {
+    previewDecision = null;
     ++protectedReadGeneration; ++intakeAttemptGeneration;
     acceptedInitialRange = ''; inlineEstimate = false; inlineEditing = false; ++inlinePreviewGeneration;
     detailsSetupEditing = false; detailsSetupVersion = null;

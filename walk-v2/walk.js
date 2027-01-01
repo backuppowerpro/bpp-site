@@ -8,10 +8,16 @@
     || 'https://reowtzedjflwmlptupbk.supabase.co/functions/v1';
   var TOKEN_STORAGE_KEY = 'bpp:qwv2:bearer';
   var CHANNEL_STORAGE_KEY = 'bpp:qwv2:channel';
-  var VALID_CHANNEL = /^(?:direct|meta|google|organic|local|neighbor|get-quote|social|referral)$/;
+  var VALID_CHANNEL = /^(?:direct|meta|google|organic|local|neighbor|get-quote|social|referral|press_1|tv)$/;
   try {
     var pageChannel = String(window.__WALK_CHANNEL || '');
-    if (VALID_CHANNEL.test(pageChannel)) {
+    var optedOut = navigator.globalPrivacyControl === true ||
+      [navigator.doNotTrack, window.doNotTrack, navigator.msDoNotTrack].some(function (value) {
+        return /^(1|yes)$/i.test(String(value || '').trim());
+      });
+    if (optedOut) {
+      sessionStorage.removeItem(CHANNEL_STORAGE_KEY);
+    } else if (VALID_CHANNEL.test(pageChannel)) {
       sessionStorage.setItem(CHANNEL_STORAGE_KEY, pageChannel);
     } else {
       var savedChannel = String(sessionStorage.getItem(CHANNEL_STORAGE_KEY) || '');
@@ -25,7 +31,6 @@
   /* Public policy mirror for NEW_JOURNEY_VERSION. The server owns delivery and
      permits only the post-Yes photo opener. */
   var NEW_JOURNEY_OPENER_POLICY = Object.freeze({
-    opener: "Hey {first name}, it’s Key. Text me a couple photos of the panel and the path where you want the outlet. Open only the hinged outer panel door if safe. Never remove screws or the inner cover. I’ll send your proposal once I have those. Reply STOP to opt out.",
     trigger: 'accepted_range',
     pre_yes_automated_sms: false,
     automated_follow_ups: false,

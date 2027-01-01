@@ -180,3 +180,110 @@
 /* Standalone saved-request pages share the outlet task-card shape and shadow. */
 .guided-saved .guided-flow.form-card{border-radius:20px;background:#fff;box-shadow:0 18px 44px rgba(11,31,59,.14),0 4px 12px rgba(11,31,59,.06),inset 0 0 0 1px rgba(11,31,59,.07)}
 @media(min-width:1024px){.guided-saved .guided-flow.form-card{border-radius:22px;padding:28px}}
+
+/* Use the existing saved-photo greens, the owner portrait and the walk's primary button. */
+.guided-walk .guided-request-card.guided-request-form[data-request-phase="confirmed"]:has([data-estimate-confirmation][data-confirmation-layout="minimal"]:not([hidden])) {
+  background: #edf7f0;
+  border-color: #bdd7c9;
+}
+.guided-walk [data-estimate-confirmation][data-confirmation-layout="minimal"] .guided-received-title {
+  color: #24513b;
+}
+.guided-walk [data-estimate-confirmation] .guided-received-check {
+  background: #24513b;
+  color: white;
+}
+.guided-walk [data-estimate-confirmation] .guided-received-owner {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.guided-walk [data-estimate-confirmation] .guided-received-portrait {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 34%;
+}
+.guided-walk [data-estimate-confirmation] .guided-received-owner p {
+  margin: 0;
+  line-height: 1.3;
+}
+.guided-walk [data-estimate-confirmation] .guided-received-role {
+  font-size: 14px;
+  color: #24513b;
+}
+.guided-walk [data-estimate-confirmation][data-confirmation-layout="minimal"] .guided-received-next,
+.guided-walk [data-estimate-confirmation][data-confirmation-layout="minimal"] .guided-guide-gift {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--navy, #0b1f3b);
+}
+.guided-walk [data-estimate-confirmation][data-confirmation-layout="minimal"] .guided-guide-gift {
+  margin: 12px 0;
+}
+.guided-walk [data-estimate-confirmation][data-confirmation-layout="minimal"] a.guided-received-guide-link.qw-primary-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #24513b !important;
+  color: white !important;
+  min-height: 52px;
+  text-decoration: none;
+  text-align: center;
+  box-shadow: none !important;
+  font-size: 16px;
+  margin: 0;
+}
+.guided-walk [data-estimate-confirmation] .guided-received-guide-link:focus-visible {
+  outline: 3px solid #0b1f3b;
+  outline-offset: 3px;
+}
+.guided-range-included .bpp-included-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.guided-range-included .bpp-included-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.4;
+  color: var(--navy, #0b1f3b);
+  font-size: 16px;
+}
+.guided-range-included .bpp-included-list svg {
+  color: #24513b;
+  flex: none;
+  margin-top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Keep recovery and number corrections focused. Completed requests retain their inclusions. */
+.guided-walk [data-estimate-layout]:has([data-request-phase="confirmed"] [data-estimate-confirmation]:not([hidden]):not([data-confirmation-layout="minimal"])) .guided-range-included {
+  display: none;
+}
+
+.guided-walk [data-anonymous-entry="guided"]:has([data-request-phase="confirmed"] [data-estimate-confirmation][data-confirmation-layout="minimal"]:not([hidden])) [data-guided-progress] {
+  display: none;
+}
+
+/* Keep the same restart line on small phones. Large text is still allowed to wrap. */
+@media (max-width: 359px) {
+  .guided-walk .guided-save.save-row-template { column-gap: 6px; }
+  body.guided-walk .guided-save.save-row-template .save-row-prompt,
+  body.guided-walk .guided-save.save-row-template [data-save-button] { font-size: 14px !important; }
+}
+
+.guided-saved .guided-saved-receipt {
+  background: #edf7f0;
+  border-color: #bdd7c9;
+  margin-bottom: 16px;
+}
+.guided-saved [data-saved-content] > .guided-link { min-height: 44px; }

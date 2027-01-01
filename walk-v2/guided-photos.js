@@ -1,6 +1,45 @@
 /* Existing ending shell, with server-owned text receipts and no web uploader. */
 (function () {
   'use strict';
+  function nextSteps(view) {
+    var preference = view.communication_preferences || {};
+    var walk = view.quote_walk_v2 || {};
+    var receipt = (walk.photo_review || {}).followup || {};
+    var evidence = preference.sms_confirmation || {};
+    var review = 'I’ll personally review your panel photo. You don’t need to send anything else right now.';
+    // A missing or restricted contact record is never permission to promise a call or text.
+    if (preference.contract !== 'bpp-project-contact-v1' || !walk.pre_read_id || preference.pre_read_id !== walk.pre_read_id ||
+        !preference.recipient_phone || evidence.known_blocked !== false ||
+        (view.contact_id && preference.contact_id !== view.contact_id) ||
+        (view.phone && String(view.phone).replace(/\D/g, '').slice(-10) !== String(preference.recipient_phone).replace(/\D/g, '').slice(-10))) return review;
+    if (preference.sms_consent === 'declined' && preference.sms_effective === false && evidence.effective_reason === 'not_selected') {
+      return 'I’ll review your panel photo and call you as soon as I can to go over your installation.';
+    }
+    var follow = 'I’ll review your panel photo and follow up personally as soon as I can.';
+    if (preference.sms_consent === 'granted' && preference.sms_effective === false && evidence.effective_reason === 'approval_pending') return follow;
+    if (preference.sms_consent !== 'granted' || preference.sms_effective !== true || evidence.effective_reason !== 'current') return review;
+    if (receipt.current !== true) return follow;
+    if (receipt.status === 'sent') return 'I sent you a confirmation text. ' + follow;
+    if (receipt.status === 'pending') return follow + ' If you get a confirmation text, you can reply there.';
+    return follow;
+  }
+
+  function addPersonalGuide(container, element) {
+    var link = container.querySelector('a.guided-received-guide-link');
+    if (!link) {
+      link = element('a', '', 'guided-received-guide-link');
+      link.dataset.powerGuideDirect = '';
+      container.appendChild(link);
+    }
+    link.href = '/generator-guide/';
+    link.setAttribute('rel', 'noreferrer');
+    link.className = 'guided-received-guide-link cta qw-primary-action';
+    link.textContent = 'Open your free guide';
+    var gift = element('p', 'As a thank-you, here’s my guide to choosing what to keep running in an outage.', 'guided-guide-gift');
+    link.before(gift);
+  }
+
+
   window.BPPGuidedPhotos = {
     textReplyOnly: true,
     inlineEstimate: true,
@@ -43,21 +82,47 @@
         var complete = photosReady && (!legacyPhotosSaved || state.handoff_recorded === true);
         var compactEnding = guided && initialPanelSaved && !photosReady && !activeCorrection;
         var guideView = ctx.currentView ? ctx.currentView() : ctx.view;
-        var minimalEnding = Boolean(ctx.inlineEstimate && compactEnding && window.BPPEstimateTerminal && BPPEstimateTerminal.confirmed(guideView));
+        function contactOptions(target) {
+          var from = element('p'); from.appendChild(element('span', 'Our texting number: '));
+          var number = element('a', '(864) 863-7800', 'guided-link'); number.href = 'sms:+18648637800'; from.appendChild(number);
+          if (guided && initialPanelSaved && !photosReady && !activeCorrection) {
+            from.firstChild.remove(); number.textContent = 'Text Key (optional)'; number.className = 'guided-link qw-secondary-action';
+            number.setAttribute('aria-label', 'Text Key at (864) 863-7800 (optional)');
+          }
+          target.appendChild(from);
+          if (status !== 'sent' || numberChanged) {
+            var edit = element('button', 'Check or change mobile number', 'guided-link'); edit.type = 'button';
+            edit.onclick = function () { if (ctx.inlineEstimate && ctx.editDetails) ctx.editDetails(); else WALK.go('index.html', ctx.token, { edit: 'details' }); };
+            target.appendChild(edit);
+          }
+        }
+        // Current, fully accepted requests only. Preserve correction, number-change and older recovery flows.
+        var minimalEnding = Boolean(compactEnding && !numberChanged && window.BPPEstimateTerminal && BPPEstimateTerminal.confirmed(guideView));
         ctx.content.setAttribute('data-confirmation-layout', minimalEnding ? 'minimal' : 'standard');
         if (minimalEnding) {
-          var receivedHeading = element('h2', '', 'guided-received-title');
+          var receiptCard = ctx.content;
+          if (!ctx.inlineEstimate) {
+            receiptCard = element('section', '', 'guided-range-card guided-saved-receipt');
+            receiptCard.setAttribute('data-estimate-confirmation', '');
+            receiptCard.setAttribute('data-confirmation-layout', 'minimal');
+            ctx.content.replaceChildren(receiptCard);
+          }
+          var receivedHeading = element('h1', '', 'guided-received-title');
           var receivedCheck = element('span', '\u2713', 'guided-received-check'); receivedCheck.setAttribute('aria-hidden', 'true');
           receivedHeading.append(receivedCheck, element('span', 'Request received'));
           var receivedOwner = element('div', '', 'guided-received-owner');
-          var receivedFirstName = typeof ctx.acceptedFirstName === 'function' ? ctx.acceptedFirstName() : '';
+          var portrait = element('img', '', 'guided-received-portrait');
+          portrait.src = '/assets/images/key-owner-portrait-20261105-256.webp';
+          portrait.alt = ''; portrait.width = 44; portrait.height = 44;
+          portrait.addEventListener('error', function () { portrait.hidden = true; }, { once: true });
+          var identity = element('div');
+          identity.append(element('p', 'Key Goodson', 'guided-received-owner-name'), element('p', 'Owner & licensed electrician', 'guided-received-role'));
+          receivedOwner.append(portrait, identity);
+          var receivedFirstName = typeof ctx.acceptedFirstName === 'function' ? ctx.acceptedFirstName() : guideView.first_name;
           receivedFirstName = typeof receivedFirstName === 'string' ? receivedFirstName.trim() : '';
-          receivedOwner.append(element('p', 'Key Goodson', 'guided-received-owner-name'), element('p', receivedFirstName ? 'Thanks, ' + receivedFirstName + '.' : 'Thanks.', 'guided-received-thanks'));
-          var receivedPreferences = guideView.communication_preferences || {};
-          var receivedFollowup = (guideView.quote_walk_v2.photo_review || {}).followup || {};
-          var receivedTextExpected = receivedPreferences.sms_effective === true && receivedFollowup.current === true
-            && ['sent', 'pending', 'unconfirmed'].indexOf(receivedFollowup.status) !== -1;
-          ctx.content.replaceChildren(receivedHeading, receivedOwner, element('p', receivedTextExpected ? 'Watch for a text from me asking when you\u2019d like your installation. Just reply there and we\u2019ll take it from here.' : 'I\u2019ll review your panel photo before preparing your firm price.', 'guided-received-next'));
+          var thanks = element('p', '', 'guided-received-next');
+          thanks.append(element('strong', receivedFirstName ? 'Thanks, ' + receivedFirstName + '! ' : 'Thank you! '), document.createTextNode(nextSteps(guideView)));
+          receiptCard.replaceChildren(receivedHeading, receivedOwner, thanks);
           var promotionalChoice = guideView.communication_preferences && guideView.communication_preferences.email_promotions_choice;
           var promotionsOnly = promotionalChoice && promotionalChoice.version === 'bpp-email-promotions-2026-11-11'
             && typeof promotionalChoice.promotions === 'boolean' && promotionalChoice.dispatch_enabled === false;
@@ -65,22 +130,27 @@
           var guideRetired = retiredGuide && retiredGuide.contract === 'bpp-power-guide-delivery-v1'
             && retiredGuide.status === 'unavailable' && retiredGuide.providerAccepted === false && retiredGuide.reason === 'guide_delivery_retired';
           var receivedGuideChoice = promotionsOnly || guideRetired ? false : ctx.guideChoice ? ctx.guideChoice() : undefined;
-          if (window.BPPPowerGuideReceipt && typeof BPPPowerGuideReceipt.renderCompact === 'function') BPPPowerGuideReceipt.renderCompact(ctx.content, guideView, receivedGuideChoice);
+          if (window.BPPPowerGuideReceipt && typeof BPPPowerGuideReceipt.renderCompact === 'function') BPPPowerGuideReceipt.renderCompact(receiptCard, guideView, receivedGuideChoice);
           else if (receivedGuideChoice === true) {
-            ctx.content.appendChild(element('p', 'Your guide email is not confirmed yet.', 'guided-received-guide'));
+            receiptCard.appendChild(element('p', 'Your guide email is not confirmed yet.', 'guided-received-guide'));
             var pendingGuideLink = element('a', 'View your guide', 'guided-link guided-received-guide-link'); pendingGuideLink.href = '/generator-guide/';
-            ctx.content.appendChild(pendingGuideLink);
+            receiptCard.appendChild(pendingGuideLink);
           }
           else if (receivedGuideChoice === false) {
             var receivedGuideLink = element('a', 'View your guide', 'guided-link guided-received-guide-link'); receivedGuideLink.href = '/generator-guide/';
-            ctx.content.appendChild(receivedGuideLink);
+            receiptCard.appendChild(receivedGuideLink);
+          }
+          addPersonalGuide(receiptCard, element);
+          if (!ctx.inlineEstimate) {
+            ctx.content.appendChild(BPPGuidedEstimate.cards(snapshot, state, { alwaysVisibleScope: true }).scope);
+            contactOptions(ctx.content);
           }
           ctx.focus();
           return;
         }
         ctx.content.replaceChildren(element(ctx.inlineEstimate ? 'h2' : 'h1', activeCorrection ? 'Key needs another look at your setup' : complete ? "You're all set." : photosReady ? 'Your photos are saved.' : guided ? initialPanelSaved ? 'Your photo and details are received.' : 'Text one panel photo to start.' : accepted ? "Send your photos when you're ready." : 'Your saved setup needs photos.'));
         if (activeCorrection && correction.request_text) ctx.content.appendChild(element('p', String(correction.request_text)));
-        var acceptanceMessage = accepted ? 'Your estimate range is accepted. No payment is due now.' : 'Your answers are saved. Key still needs photos before completing the setup review.';
+        var acceptanceMessage = accepted ? 'You accepted the price range. No payment is due now.' : 'Your answers are saved. Key still needs photos before completing the setup review.';
         if (compactEnding) ctx.content.appendChild(element('p', (accepted ? 'No further action is needed now. ' : 'You do not need to send it again. ') + acceptanceMessage, 'guided-panel-receipt'));
         else ctx.content.appendChild(element('p', acceptanceMessage));
         if (compactEnding) {
@@ -116,27 +186,15 @@
         supportingContent.appendChild(element('p', message));
         if (photosReady) ctx.content.appendChild(element('p', 'Your existing photos are saved for Key to review. You do not need to send them again.'));
         else if (!activeCorrection && guided && !initialPanelSaved) {
-          ctx.content.appendChild(element('p', "Reply to Key's text with one photo of the outside of your closed electrical panel. Include the whole panel and any model label already visible. If you do not see a text, use the number below."));
-          var example = element('figure', '', 'guided-outlet-reference'); example.dataset.panelPhotoExample = '';
-          var image = element('img'); image.addEventListener('error', function () { example.hidden = true; }); image.src = '/walk-v2/closed-panel-example.jpg'; image.alt = 'Illustration of a closed electrical panel on a plain wall'; image.width = image.height = 900; image.decoding = 'async';
-          example.appendChild(image); example.appendChild(element('figcaption', 'Example illustration: keep the whole panel closed.')); ctx.content.appendChild(example);
-        } else if (!guided) ctx.content.appendChild(element('p', "Reply to Key's text with photos of generator outlets and labels, if you have one, while it's off and cool; the outside of your closed electrical panel and any model label already visible; and a wide view of the inlet spot, surroundings and path to the panel. If you do not see a text, send them to the number below."));
-        if (!photosReady && !compactEnding) ctx.content.appendChild(element('p', guided ? "Keep everything closed. Don't remove screws or covers. Need help or can't take a photo safely? Tell Key." : "Only take photos you can get safely. Don't open electrical equipment or remove covers. Can't get a photo safely? Tell Key."));
-        var from = element('p'); from.appendChild(element('span', 'Our texting number: '));
-        var number = element('a', '(864) 863-7800', 'guided-link'); number.href = 'sms:+18648637800'; from.appendChild(number);
-        if (guided && initialPanelSaved && !photosReady && !activeCorrection) {
-          from.firstChild.remove(); number.textContent = 'Text Key (optional)'; number.className = 'guided-link qw-secondary-action';
-          number.setAttribute('aria-label', 'Text Key at (864) 863-7800 (optional)');
+          ctx.content.appendChild(element('p', "Reply to Key's text with the panel photo he requested. If you don’t see a text, use the number below."));
+        } else if (!guided) {
+          ctx.content.appendChild(element('p', "Reply to Key's text with photos of the generator outlets and labels while it’s off and cool, your panel, and a wide view of the path to the new connection. If you don’t see a text, use the number below."));
         }
-        if (compactEnding) supportingContent.appendChild(from);
-        else ctx.content.appendChild(from);
-        if (status !== 'sent' || numberChanged) {
-          var edit = element('button', 'Check or change mobile number', 'guided-link'); edit.type = 'button';
-          edit.onclick = function () { if (ctx.inlineEstimate && ctx.editDetails) ctx.editDetails(); else WALK.go('index.html', ctx.token, { edit: 'details' }); };
-          if (compactEnding) supportingContent.appendChild(edit);
-          else ctx.content.appendChild(edit);
+        if (!photosReady && !compactEnding) {
+          ctx.content.appendChild(element('p', "Leave the cover and all screws in place. Don’t touch any wiring. Need help getting a photo? Tell Key."));
         }
-        if (!compactEnding) ctx.content.appendChild(element('p', !photosReady && guided && !activeCorrection ? 'Key will check compatibility and review your estimate. He may ask for another view before preparing your firm proposal.' : 'Key will review your photos before preparing your firm proposal.', 'guided-review-expectation'));
+        contactOptions(supportingContent);
+        if (!compactEnding) ctx.content.appendChild(element('p', !photosReady && guided && !activeCorrection ? 'Key will check compatibility and review your price. He may ask for another view before preparing your firm proposal.' : 'Key will review your photos before preparing your firm proposal.', 'guided-review-expectation'));
         ctx.focus();
       }
       ctx.reload = async function () {

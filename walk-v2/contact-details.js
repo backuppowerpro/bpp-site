@@ -21,15 +21,24 @@
   /* channel attribution for the first-party event stream + payload.leadChannel.
      Server deriveLeadChannel also reads ?src= / fbclid / gclid from pageUrl
      (audit 2026-07-13). Keep client labels in the contacts whitelist where
-     possible: meta, google, organic, local, neighbor, get-quote, direct. */
+     possible: meta, google, organic, local, neighbor, get-quote, direct, social, referral, press_1, tv. */
   function attribution() {
     var p = new URLSearchParams(entryURL.search);
     var us = (p.get('utm_source') || '').toLowerCase();
     var ref = (document.referrer || '').toLowerCase();
     var src = (p.get('src') || '').toLowerCase();
     var ch = 'direct';
+    var medium = (p.get('utm_medium') || '').toLowerCase();
+    var tagged = (!src || src === 'home') && p.getAll('src').length <= 1
+      && p.getAll('utm_source').length === 1 && p.getAll('utm_medium').length === 1
+      && !Array.from(p.keys()).some(function (key) {
+        return /^(?:t|preview|analytics_test|fbclid|gclid|gbraid|wbraid)$/i.test(key)
+          || (key !== key.toLowerCase() && /^(?:src|utm_source|utm_medium)$/i.test(key));
+      });
     if (p.get('fbclid') || us === 'meta' || us === 'facebook' || us === 'instagram' || src === 'meta' || src === 'lp') ch = 'meta';
     else if (p.get('gclid') || p.get('gbraid') || p.get('wbraid') || (us === 'google' && /cpc|ppc|paid/.test((p.get('utm_medium') || '').toLowerCase())) || src === 'google') ch = 'google';
+    else if (tagged && us === 'press1' && medium === 'sms') ch = 'press_1';
+    else if (tagged && us === 'tv' && medium === 'qr') ch = 'tv';
     else if (us) ch = (/google|bing|yahoo|duckduckgo/.test(us) ? 'organic' : (/fb|facebook|insta|meta|tiktok|linkedin|youtube|snap/.test(us) ? 'social' : 'referral'));
     /* src=city_<slug> -> local (matches /city/ path channel on the server).
        NOTE: never write a glob path containing star-slash inside this comment; that exact
@@ -45,6 +54,56 @@
     return { channel: ch, source: p.get('utm_source') || '', medium: p.get('utm_medium') || '', campaign: p.get('utm_campaign') || '' };
   }
 
+  // Keep campaign evidence in its dedicated fields. Never archive a whole browsing URL.
+  function publicTouchUrl(value) {
+    try {
+      var url = new URL(value);
+      if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+          ['backuppowerpro.com', 'www.backuppowerpro.com'].indexOf(url.hostname) === -1 ||
+          !/^\/walk-v2\/(?:index\.html)?$/.test(url.pathname)) return '';
+      var clean = new URL(url.pathname, url.origin);
+      var p = url.searchParams;
+      var ambiguous = ['src', 'utm_source', 'utm_medium'].some(function (key) {
+        return p.getAll(key).length > 1;
+      }) || Array.from(p.keys()).some(function (key) {
+        return key !== key.toLowerCase() && /^(src|utm_source|utm_medium|t|preview|analytics_test|fbclid|gclid|gbraid|wbraid)$/i.test(key);
+      });
+      if (['t','analytics_test','preview'].some(function (key) { return p.has(key); })) return '';
+      if (!ambiguous) {
+        var reserved = /^(press1|tv)$/i.test(p.get('utm_source') || '');
+        if (reserved && (['fbclid','gclid','gbraid','wbraid'].some(function (key) { return p.has(key); }) ||
+            !/^(home)?$/i.test(p.get('src') || ''))) return clean.href;
+        ['src', 'utm_source', 'utm_medium'].forEach(function (key) {
+          var v = p.get(key);
+          if (v && /^[a-z0-9_.-]{1,64}$/i.test(v)) clean.searchParams.set(key, v);
+        });
+      }
+      return clean.href;
+    } catch (_) { return ''; }
+  }
+  function cleanMarketingTouch(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var sourceUrl = publicTouchUrl(raw.sourceUrl);
+    if (!sourceUrl) return null;
+    var p = new URL(sourceUrl).searchParams;
+    var when = new Date(raw.occurredAt);
+    if (!Number.isFinite(when.getTime())) return null;
+    var ch = String(raw.channel || '');
+    if (!/^(meta|google|organic|local|neighbor|get-quote|direct|social|referral|press_1|tv)$/.test(ch)) ch = 'direct';
+    var source = p.get('utm_source') || '';
+    var medium = p.get('utm_medium') || '';
+    if ((ch === 'press_1' && !(source.toLowerCase() === 'press1' && medium.toLowerCase() === 'sms')) ||
+        (ch === 'tv' && !(source.toLowerCase() === 'tv' && medium.toLowerCase() === 'qr'))) ch = 'referral';
+    var touch = { occurredAt: when.toISOString(), sourceUrl: sourceUrl, referrer: privateIntakeUrl(raw.referrer, true),
+      channel: ch, utmSource: source, utmMedium: medium };
+    ['utmCampaign','utmContent','utmId','campaignId','adsetId','adId','adGroupId','creativeId','placement','siteSourceName',
+      'fbclid','gclid','gbraid','wbraid','fbp','fbc'].forEach(function (key) {
+      var text = typeof raw[key] === 'string' ? raw[key] : '';
+      touch[key] = /^[a-zA-Z0-9_.~ +|()-]{1,260}$/.test(text) ? text : '';
+    });
+    touch.fbc = matchingClickCookie(touch.fbclid, touch.fbc, touch.occurredAt);
+    return touch;
+  }
   function currentMarketingTouch() {
     var p = new URLSearchParams(entryURL.search);
     var attr = attribution();
@@ -55,12 +114,16 @@
       channel: attr.channel,
       utmSource: p.get('utm_source') || '',
       utmMedium: p.get('utm_medium') || '',
-      utmCampaign: p.get('utm_campaign') || '',
+      utmCampaign: p.getAll('utm_campaign').length === 1 &&
+        !Array.from(p.keys()).some(function (key) { return /^utm_campaign$/i.test(key) && key !== 'utm_campaign'; })
+        ? p.get('utm_campaign') || '' : '',
       utmContent: p.get('utm_content') || '',
       utmId: p.get('utm_id') || '',
       campaignId: p.get('utm_id') || p.get('campaign_id') || '',
       adsetId: p.get('utm_adset_id') || p.get('adset_id') || '',
       adId: p.get('utm_ad_id') || p.get('ad_id') || '',
+      adGroupId: p.get('adgroup_id') || p.get('adgroupid') || '',
+      creativeId: p.get('creative_id') || p.get('creative') || '',
       placement: p.get('utm_placement') || p.get('placement') || '',
       siteSourceName: p.get('utm_site_source') || p.get('site_source_name') || '',
       fbclid: p.get('fbclid') || '',
@@ -74,17 +137,19 @@
 
   function savedMarketingTouch(key) {
     try {
-      var touch = JSON.parse(localStorage.getItem(key) || 'null');
+      var saved = localStorage.getItem(key);
+      if (!saved) return null;
+      var touch = cleanMarketingTouch(JSON.parse(saved));
       var age = Date.now() - new Date(touch && touch.occurredAt).getTime();
-      var url = new URL(touch.sourceUrl);
-      if (age >= 0 && age <= 90 * 24 * 60 * 60 * 1000
-          && ['backuppowerpro.com', 'www.backuppowerpro.com'].indexOf(url.hostname) !== -1
-          && !url.searchParams.has('t') && !url.searchParams.has('analytics_test')
-          && !url.searchParams.has('preview')) {
-        touch.fbc = matchingClickCookie(touch.fbclid || '', touch.fbc || '', touch.occurredAt);
+      if (touch && age >= 0 && age <= 90 * 24 * 60 * 60 * 1000) {
+        var clean = JSON.stringify(touch);
+        if (clean !== saved) {
+          try { localStorage.setItem(key, clean); } catch (_) { try { localStorage.removeItem(key); } catch (_) {} }
+        }
         return touch;
       }
     } catch (_) {}
+    try { localStorage.removeItem(key); } catch (_) {}
     return null;
   }
 
@@ -108,7 +173,8 @@
       return { first: null, current: null };
     }
     try { if (sessionStorage.getItem('bpp:owner-test') === '1') return { first: null, current: null }; } catch (_) {}
-    var current = currentMarketingTouch();
+    var current = cleanMarketingTouch(currentMarketingTouch());
+    if (!current) return { first: null, current: null };
     var first = savedMarketingTouch('bpp_meta_first_touch');
     var latest = savedMarketingTouch('bpp_meta_latest_touch');
     // A clean saved-link return keeps the last known marketing touch, including
@@ -117,7 +183,7 @@
     // attribution evidence, not a claim about Meta's ad attribution window.
     if (current.channel === 'direct' && latest
         && Date.now() - new Date(latest.occurredAt).getTime() <= 7 * 24 * 60 * 60 * 1000
-        && ['meta', 'google', 'organic', 'social', 'referral', 'local', 'neighbor', 'get-quote'].indexOf(latest.channel) !== -1) {
+        && ['meta', 'google', 'organic', 'social', 'referral', 'local', 'neighbor', 'get-quote', 'press_1', 'tv'].indexOf(latest.channel) !== -1) {
       current = Object.assign({}, latest, { fbp: current.fbp || latest.fbp || '' });
     }
     if (!first) {
@@ -177,7 +243,10 @@
           if (decision === null && restoreFocus && presented && (!current || current())) report('dismissed');
           if (dialog.open) dialog.close();
           dialog.remove();
-          if (restoreFocus && (!current || current()) && opener && opener.isConnected && !opener.disabled && opener.getClientRects().length) opener.focus();
+          if (restoreFocus && (!current || current()) && opener && opener.isConnected && !opener.disabled && opener.getClientRects().length) {
+            if (window.BPPPointerFocus && BPPPointerFocus.capture()) BPPPointerFocus.focus(opener);
+            else opener.focus();
+          }
           resolve(decision);
         }
         active = { finish: finish };
@@ -199,7 +268,11 @@
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         });
         document.body.appendChild(dialog);
-        try { dialog.showModal(); presented = true; report('shown'); checkbox.focus(); }
+        try {
+          dialog.showModal(); presented = true; report('shown');
+          if (window.BPPPointerFocus && lifecycle && BPPPointerFocus.isPointer(lifecycle.tap)) BPPPointerFocus.focus(checkbox, undefined, lifecycle.tap);
+          else checkbox.focus();
+        }
         catch (_) { finish(null, true); }
       });
     }
@@ -745,7 +818,7 @@
     }
     nameLengthInvalid = invalidNameLength;
     sizeAddrBox();
-    var nextSubmitLabel = options.submitLabel || 'See my estimate';
+    var nextSubmitLabel = options.submitLabel || 'See my price';
     if (ctaLabelEl.textContent !== nextSubmitLabel) ctaLabelEl.textContent = nextSubmitLabel;
     var ready = part1Done();
     if (reviewAddress) reviewAddress.hidden = !restoredAddress || addrLooksReady() || restoredAddress !== addrIn.value.trim();
@@ -759,7 +832,7 @@
       var hasSpecificError = phoneField.classList.contains('has-error') || emailField && emailField.classList.contains('has-error');
       if (!ready && !submitting && begun && !hasSpecificError) { ctaHint.textContent = missingMsg(); ctaHint.style.display = ''; }
       else if (ready && !submitting && cta.disabled) {
-        ctaHint.textContent = 'Check the estimate and photo steps above before continuing.';
+        ctaHint.textContent = 'Check the price and photo steps above before continuing.';
         ctaHint.style.display = '';
       }
       else { ctaHint.style.display = 'none'; }
@@ -1084,6 +1157,7 @@
   });
 
   async function doSubmit(smsGiven) {
+      var submitTap = window.BPPPointerFocus && BPPPointerFocus.capture();
     if (!submitting && emailRequired() && !normalizedEmail(emailIn.value) && (!options.canSubmit || options.canSubmit())) {
       emailTouched = true; emailFeedback(emailIn.value.trim() ? 'Enter an email like you@example.com.' : 'Add your email to continue.'); emailIn.focus(); return;
     }
@@ -1153,6 +1227,7 @@
         smsReminderPending = true;
         var reminderOutcome;
         try { reminderOutcome = await smsReminder.ask(cta, reminderCurrent, {
+          tap: submitTap,
           shown: function () { WALK.ph('walk_v2_sms_reminder_shown', { source: 'pre_submit_reminder', version: SMS_REMINDER_VERSION }); },
           dismissed: function () { WALK.ph('walk_v2_sms_reminder_dismissed', { source: 'pre_submit_reminder', version: SMS_REMINDER_VERSION }); }
         }); }
@@ -1242,6 +1317,7 @@
     var analyticsOptOut = trackingPrivacyBlocked()
       || (trackingHost !== 'backuppowerpro.com' && trackingHost !== 'www.backuppowerpro.com')
       || trackingParams.get('preview') === '1' || trackingParams.get('analytics_test') === '1';
+    // The anonymous visit stays in website analytics, including on request retries.
     var analyticsDistinctId = '';
     try {
       if (!analyticsOptOut && typeof window.BPPAnalytics?.anonymousId === 'function') analyticsDistinctId = window.BPPAnalytics.anonymousId();
@@ -1250,7 +1326,7 @@
       firstName: trackingName.firstName, lastName: trackingName.lastName, phone: natDigits(phoneIn.value), email: emailRequired() ? normalizedEmail(emailIn.value) : '',
       existingToken: editDetails ? resumeT : '',
       address: addrIn.value.trim(), addressStreet: '', addressCity: addrSel.city || '', addressCounty: '', addressState: addrSel.state || '', addressZip: addrSel.zip || '', addressCountry: 'US', addressUnverified: addrUnverified ? 'true' : '',
-      leadChannel: attr.channel, utmSource: analyticsOptOut ? '' : attr.source, utmMedium: analyticsOptOut ? '' : attr.medium, utmCampaign: analyticsOptOut ? '' : attr.campaign,
+      leadChannel: analyticsOptOut && (attr.channel === 'press_1' || attr.channel === 'tv' || attr.channel === 'organic') ? 'direct' : attr.channel, utmSource: analyticsOptOut ? '' : attr.source, utmMedium: analyticsOptOut ? '' : attr.medium, utmCampaign: analyticsOptOut ? '' : attr.campaign,
       hasCompatibleGenerator: 'Unanswered - connection check pending',
       outletAmps: [],
       outletUnsure: '',
@@ -1274,7 +1350,7 @@
       gbraid: analyticsOptOut ? '' : new URLSearchParams(entryURL.search).get('gbraid') || '',
       wbraid: analyticsOptOut ? '' : new URLSearchParams(entryURL.search).get('wbraid') || '',
       pageUrl: analyticsOptOut ? privateIntakeUrl(entryURL.href) : entryURL.href,
-      referrer: analyticsOptOut ? privateIntakeUrl(document.referrer, true) : document.referrer || '',
+      referrer: privateIntakeUrl(document.referrer, true),
       firstTouch: analyticsOptOut ? null : touches.first,
       currentTouch: analyticsOptOut ? null : touches.current
     };

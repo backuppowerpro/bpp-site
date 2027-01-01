@@ -126,11 +126,11 @@
       var previewNodes = new Map(), selectionGeneration = 0, lastServerRevision = -1, lastServerIds = '', removeFocusIndex = -1, batchSize = 0;
       var previewLoads = new Map(), previewRunning = false, previewScheduled = false;
       var automaticTimeCheck = false;
-      var heading = element('h2', 'For an accurate quote,\nplease add one panel photo');
+      var heading = element('h2', 'Add one photo of your electrical panel');
       heading.style.whiteSpace = 'pre-line';
       heading.tabIndex = -1;
       heading.id = 'initial-photo-heading';
-      var introduction = element('p', 'Extra views of the panel area or inlet spot can help. Extras are optional.', 'initial-photo-guidance');
+      var introduction = element('p', 'Show the breakers with the panel door open. Leave the cover and all screws in place.', 'initial-photo-guidance');
       introduction.id = prefix + '-guidance';
       var examples = element('div', '', 'initial-photo-examples');
       function example(src, alt, caption) {
@@ -164,14 +164,15 @@
       timeSummary.setAttribute('aria-labelledby', timePrimary.id); timeSummary.setAttribute('aria-describedby', timeCount.id);
       var extend = element('button', 'Extend photo time', 'initial-photo-button'); extend.type = 'button'; extend.dataset.initialPhotoExtend = ''; extend.setAttribute('aria-describedby', timeStatus.id);
       timeWarning.appendChild(timeStatus); timeWarning.appendChild(timeSummary); timeWarning.appendChild(extend);
-      var pickerGenerations = new WeakMap();
+      var pickerRequests = new WeakMap();
       function fileInput(attribute) {
         var input = element('input'); input.type = 'file'; input.accept = ACCEPT; input.multiple = true; input.hidden = true; input.setAttribute(attribute, '');
         input.setAttribute('aria-label', 'Choose panel photos or optional videos');
+        input.addEventListener('cancel', function () { pickerRequests.delete(input); });
         input.addEventListener('change', function () {
-          var selected = Array.from(input.files || []), pickedAt = pickerGenerations.get(input);
-          pickerGenerations.delete(input); input.value = '';
-          if (selected.length && !destroyed && (pickedAt == null || pickedAt === generation)) selectFiles(selected, choose);
+          var selected = Array.from(input.files || []), request = pickerRequests.get(input);
+          pickerRequests.delete(input); input.value = '';
+          if (selected.length && !destroyed && (!request || request.generation === generation)) selectFiles(selected, choose, request && request.intent);
         });
         return input;
       }
@@ -216,8 +217,8 @@
         lastNotice = signature;
         if (typeof options.onChange === 'function') options.onChange();
       }
-      function ownActionFocus(node) {
-        if (node && (document.activeElement === node || document.activeElement === document.body)) { restoreActionFocus = true; actionFocusOrigin = node; actionFocusIntent = window.BPPPointerFocus && BPPPointerFocus.capture(); feedbackOrigin = node; }
+      function ownActionFocus(node, intent) {
+        if (node && (document.activeElement === node || document.activeElement === document.body)) { restoreActionFocus = true; actionFocusOrigin = node; actionFocusIntent = intent === undefined && window.BPPPointerFocus ? BPPPointerFocus.capture() : intent || null; feedbackOrigin = node; }
       }
       function showInitiatedFeedback() {
         if (!feedbackOrigin || !root.getClientRects().length) return;
@@ -347,7 +348,17 @@
             previewRetry.addEventListener('click', function () { retryPrivatePreview(photo.id); });
             placeholder.append(previewStatus, previewRetry);
             var caption = element('figcaption');
-            var corner = element('button', '\u00d7', 'initial-photo-button initial-photo-corner-remove'); corner.type = 'button'; corner.dataset.initialPhotoRemove = ''; corner.dataset.photoId = photo.id;
+            var corner = element('button', '', 'initial-photo-button initial-photo-corner-remove');
+            var closeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            closeIcon.setAttribute('viewBox', '0 0 24 24');
+            closeIcon.setAttribute('width', '32'); closeIcon.setAttribute('height', '32');
+            closeIcon.setAttribute('aria-hidden', 'true'); closeIcon.setAttribute('focusable', 'false');
+            var cross = document.createElementNS(closeIcon.namespaceURI, 'path');
+            cross.setAttribute('d', 'M6 6l12 12M18 6L6 18');
+            cross.setAttribute('fill', 'none'); cross.setAttribute('stroke', 'currentColor');
+            cross.setAttribute('stroke-width', '2.2'); cross.setAttribute('stroke-linecap', 'round');
+            closeIcon.appendChild(cross); corner.appendChild(closeIcon);
+            corner.type = 'button'; corner.dataset.initialPhotoRemove = ''; corner.dataset.photoId = photo.id;
             corner.addEventListener('click', function () { removePhoto(photo.id, corner); });
             figure.append(image, placeholder, caption, corner);
             nodes = { figure: figure, image: image, placeholder: placeholder, previewStatus: previewStatus, previewRetry: previewRetry, caption: caption, remove: corner }; previewNodes.set(photo.id, nodes);
@@ -392,7 +403,7 @@
           nodes.remove.setAttribute('aria-label', label); nodes.remove.title = label;
           nodes.remove.disabled = unavailable || Boolean(state.pending && !selected) || Boolean(pending && pending.limitRecovery && pending.cleanup) || state.writerPending && !state.pending;
           nodes.caption.hidden = !selected && !photoRejected(photo) && photo.preview_hash === currentHash();
-          nodes.caption.textContent = selected ? pending.awaitingChoice ? 'Selected ' + mediaName + '. Save it before continuing.' : 'Selected ' + mediaName + '.' : photoRejected(photo) ? 'This ' + mediaName + ' needs to be removed.' : photo.preview_hash !== currentHash() ? 'This ' + mediaName + ' belongs to the earlier estimate. Remove it before continuing.' : isVideo(photo) ? 'Video ' + (index + 1) + ' attached.' : items.length === 1 ? 'Your panel photo is attached.' : 'Photo ' + (index + 1) + ' attached.';
+          nodes.caption.textContent = selected ? pending.awaitingChoice ? 'Selected ' + mediaName + '. Save it before continuing.' : 'Selected ' + mediaName + '.' : photoRejected(photo) ? 'This ' + mediaName + ' needs to be removed.' : photo.preview_hash !== currentHash() ? 'This ' + mediaName + ' belongs to the earlier price. Remove it before continuing.' : isVideo(photo) ? 'Video ' + (index + 1) + ' attached.' : items.length === 1 ? 'Your panel photo is attached.' : 'Photo ' + (index + 1) + ' attached.';
           if (savedResult.children[index] !== nodes.figure) savedResult.insertBefore(nodes.figure, savedResult.children[index] || null);
         });
         savedResult.hidden = !items.length; examples.hidden = Boolean(items.length);
@@ -430,14 +441,14 @@
         if (videoOnly && exhausted) limitMessage = 'This session reached its save limit. Remove the saved videos, then start a new photo session and add a panel photo.';
         else if (videoOnly && full) limitMessage = 'That is 10 files. Remove a video to make room for the required panel photo.';
         else if (state.photos.some(isVideo)) limitMessage = limitMessage.replace(/photos/g, 'files');
-        status.textContent = settledLimit && limitMessage ? limitMessage : videoOnly && !state.pending && !unavailable && !state.needsCheck && !state.writerPending && !mismatch && !rejected && !expired() ? 'Your video is attached. Add one panel photo before continuing.' : state.message || (state.writerPending ? 'Another photo is still saving in this session. Check the saved photo again before continuing.' : timeHeld() ? 'Your photo time needs confirmation before you can submit your details.' : expired() ? 'Your photo expired. Attach a photo again before continuing.' : mismatch ? 'Your estimate changed. Remove the photos from the earlier estimate before adding photos for this range.' : limitMessage || (ready() ? 'Panel photo saved. You can accept your estimate range.' : ''));
+        status.textContent = settledLimit && limitMessage ? limitMessage : videoOnly && !state.pending && !unavailable && !state.needsCheck && !state.writerPending && !mismatch && !rejected && !expired() ? 'Your video is attached. Add one panel photo before continuing.' : state.message || (state.writerPending ? 'Another photo is still saving in this session. Check the saved photo again before continuing.' : timeHeld() ? 'Your photo time needs confirmation before you can submit your details.' : expired() ? 'Your photo expired. Attach a photo again before continuing.' : mismatch ? 'Your price changed. Remove the photos from the earlier price before adding photos for this range.' : limitMessage || (ready() ? 'Panel photo saved. Add your contact details next.' : ''));
         error.textContent = state.error || (rejected ? 'Your photo could not be verified. Choose a replacement or remove it and try again.' : '');
         status.hidden = Boolean(state.error && state.pending && /unconfirmed/.test(state.message) && !state.writerPending && !timeHeld());
         var expiryError = !state.photo && !state.pending && /expired|no longer available/.test(state.error);
         root.classList.toggle('has-saved-photo', retainedPhoto);
         var warning = Boolean(state.photo && !rejected && remainingTime() > 0 && remainingTime() <= WARNING_MS);
         timeWarning.hidden = !state.photo || rejected || !(warning || state.timeOpen || state.extensionPending || state.timeCheckHeld);
-        timeStatus.textContent = timeWarning.hidden ? '' : state.timeMessage || (state.extensionPending ? 'We could not confirm whether photo time was extended. Retry or check photo time before submitting your details.' : state.timeCheckHeld ? 'Your photo time needs confirmation. Check photo time before submitting your details.' : warning ? state.extensionCount < MAX_EXTENSIONS ? 'Your saved photo expires in under 2 minutes. Extend photo time adds 15 minutes and keeps your estimate and entered details here.' : 'Your saved photo expires in under 2 minutes. You have used all 10 extensions. Submit your details before expiry, or attach a new photo after it expires.' : 'Photo time confirmed. You can extend it ' + (MAX_EXTENSIONS - state.extensionCount) + ' more times.');
+        timeStatus.textContent = timeWarning.hidden ? '' : state.timeMessage || (state.extensionPending ? 'We could not confirm whether photo time was extended. Retry or check photo time before submitting your details.' : state.timeCheckHeld ? 'Your photo time needs confirmation. Check photo time before submitting your details.' : warning ? state.extensionCount < MAX_EXTENSIONS ? 'Your saved photo expires in under 2 minutes. Extend photo time adds 15 minutes and keeps your price and entered details here.' : 'Your saved photo expires in under 2 minutes. You have used all 10 extensions. Submit your details before expiry, or attach a new photo after it expires.' : 'Photo time confirmed. You can extend it ' + (MAX_EXTENSIONS - state.extensionCount) + ' more times.');
         extend.textContent = state.extensionBusy ? 'Checking photo time...' : state.timeCheckHeld || timeHeld() ? 'Check photo time' : state.extensionPending ? state.extensionPending.needsSync ? 'Check photo time' : 'Retry extending photo time' : 'Extend photo time';
         var checkingTime = state.timeCheckHeld || timeHeld() || Boolean(state.extensionPending);
         extend.disabled = unavailable || !state.photo || rejected || state.needsCheck && !checkingTime || Boolean(state.pending) || !checkingTime && (expired() || state.extensionCount >= MAX_EXTENSIONS);
@@ -448,7 +459,8 @@
         root.dataset.photoPhase = state.busy ? /^Preparing/.test(state.message) ? 'preparing' : /Checking/.test(state.message) ? 'checking' : /Removing/.test(state.message) ? 'removing' : 'saving' : state.pending || state.needsCheck || state.writerPending || state.error ? 'recovery' : ready() ? 'saved' : 'required';
         root.dataset.photoAction = !retry.hidden ? 'retry' : state.photos.length ? 'append' : 'add';
         root.dataset.photoCount = String(state.photos.length); root.dataset.photoLimitReached = full || exhausted ? 'true' : 'false';
-        heading.textContent = retainedPhoto ? 'Panel photo saved' : 'For an accurate quote,\nplease add one panel photo';
+        introduction.textContent = retainedPhoto && ready() ? 'One last step. Add your details to request a proposal.' : "Show the breakers with the panel door open. Leave the cover and all screws in place.";
+        heading.textContent = retainedPhoto ? 'Panel photo saved' : 'Add one photo of your electrical panel';
         if (restoreActionFocus && !state.busy && !state.batchBusy) {
           var remaining = Array.from(previewNodes.values());
           var target = expiryError ? heading : state.pending || state.needsCheck ? retry : removeFocusIndex >= 0 && remaining.length ? remaining[Math.min(removeFocusIndex, remaining.length - 1)].remove : choose;
@@ -605,7 +617,7 @@
           if (state.writerPending && (!ownAttempt || ownAttempt.id !== pending.request_key || checked.result.upload_attempt.id !== pending.request_key)) {
             pending.reconcile = true; state.message = 'Another photo is still saving in this session. Check again before saving your selected photo.';
           } else if (!state.writerPending && hasPhoto(pending.request_key) && state.photos.some(function (photo) { return photo.id === pending.request_key && photo.preview_hash === pending.preview_hash; })) {
-            state.image = pending.image || ''; state.imageEvidence = state.image ? pending.evidence : null; state.pending = null; state.message = 'Panel photo saved. You can accept your estimate range.';
+            state.image = pending.image || ''; state.imageEvidence = state.image ? pending.evidence : null; state.pending = null; state.message = 'Panel photo saved. Add your contact details next.';
           } else if (state.writerPending && checked.result.upload_attempt.id === pending.request_key) {
             pending.reconcile = false; state.needsCheck = false; state.message = 'This save is still in progress. Retry the same save or cancel it.';
           } else {
@@ -740,6 +752,7 @@
           else state.message = pending.cancelUpload ? 'The unsaved photo was canceled. Your saved photos are still attached.' : 'Photo removed. Your other saved photos are still attached.';
         } catch (value) {
           if (destroyed || run !== generation) return;
+          recordIssue(pending.kind === 'remove' ? 'photo_remove' : 'photo_save');
           state.error = pending.kind === 'remove' ? 'We could not confirm the photo was removed. Retry removing it before continuing.' : errorText(value);
           state.message = pending.kind === 'remove' ? 'Photo removal is still unconfirmed. Retry before continuing.' : 'Your photo has an unconfirmed save. Check or retry before continuing.';
           var code = String(value && (value.code || value.message) || '');
@@ -772,9 +785,9 @@
       async function uploadImage(image, evidence) {
         if (state.busy || state.locked || state.extensionBusy || state.extensionPending || state.pending || state.needsCheck || !image || !evidence) return;
         var hash = currentHash();
-        if (!HASH.test(hash)) { state.error = 'Refresh your estimate before attaching a photo.'; render(); return; }
+        if (!HASH.test(hash)) { state.error = 'Refresh your price before attaching a photo.'; render(); return; }
         if (state.photos.length >= state.photoLimit || state.attemptsRemaining <= 0 || state.photos.some(function (photo) { return photo.preview_hash !== hash || photoRejected(photo); })) {
-          state.error = state.attemptsRemaining <= 0 ? 'This photo session reached its save limit. Your saved photos are kept.' : state.photos.length >= state.photoLimit ? 'You can attach up to 10 photos. Remove one to add another, or continue.' : 'Remove the photos from the earlier estimate before adding photos for this range.'; render(); return;
+          state.error = state.attemptsRemaining <= 0 ? 'This photo session reached its save limit. Your saved photos are kept.' : state.photos.length >= state.photoLimit ? 'You can attach up to 10 photos. Remove one to add another, or continue.' : 'Remove the photos from the earlier price before adding photos for this range.'; render(); return;
         }
         if (expired()) clearExpired();
         if (!state.token) { state.token = randomToken(); state.expires = new Date(Date.now() + INITIAL_PHOTO_WINDOW_MS).toISOString(); expireTimer(); }
@@ -782,7 +795,7 @@
         state.pending = { kind: 'upload', request_key: crypto.randomUUID(), expected_revision: state.revision, image: image, evidence: evidence, preview_hash: hash };
         await sendPending();
       }
-      async function selectFiles(files, origin) {
+      async function selectFiles(files, origin, intent) {
         if (destroyed || state.batchBusy || state.busy || state.locked || state.extensionBusy || state.extensionPending || state.pending && !state.pending.awaitingChoice || state.needsCheck || state.writerPending) return;
         if (expired() && state.token) {
           if (state.photos.length) { state.error = 'Check photo time before adding another photo. Your saved photos are kept until their time is confirmed.'; render(); return; }
@@ -795,7 +808,7 @@
         try {
           for (var index = 0; index < files.length; index++) {
             var before = state.photos.length;
-            await select(files[index], origin);
+            await select(files[index], origin, intent);
             if (destroyed || batch !== selectionGeneration) return;
             if (state.pending || state.error || state.photos.length <= before) {
               if (index + 1 < files.length) state.error = (state.error || 'This photo could not be saved.') + ' The remaining selected photos were not uploaded. Choose them again after resolving this photo.';
@@ -821,10 +834,10 @@
           }
         } finally { if (!destroyed && batch === selectionGeneration) { state.batchBusy = false; batchSize = 0; render(); } }
       }
-      async function select(file, origin) {
+      async function select(file, origin, intent) {
         if (state.busy || state.locked || state.extensionBusy || state.extensionPending || state.pending && !state.pending.awaitingChoice || state.needsCheck) return;
         if (state.pending && state.pending.awaitingChoice) state.pending = null;
-        ownActionFocus(origin);
+        ownActionFocus(origin, intent);
         state.busy = true; state.error = ''; state.message = 'Preparing your photo...'; render();
         var run = ++generation, kind = '';
         try {
@@ -838,6 +851,7 @@
           await uploadImage(image, selectedFileEvidence());
         } catch (value) {
           if (destroyed || run !== generation) return;
+          recordIssue('photo_read');
           state.error = errorText(value, kind); state.message = '';
           if (state.photo && state.photo.id !== state.rejectedPhotoId && state.photo.preview_hash === currentHash() && !expired() && !state.pending && !state.needsCheck && !state.writerPending) state.error += ' Your previously confirmed panel photo is still attached.';
         } finally {
@@ -1003,8 +1017,20 @@
         if (destroyed || document.visibilityState === 'hidden' || state.locked || state.busy || state.extensionBusy || !state.token || !state.photo) return;
         checkExtension(true);
       }
-      choose.addEventListener('click', function () { if (!choose.disabled) { pickerGenerations.set(chooseInput, generation); chooseInput.click(); } });
-      retry.addEventListener('click', sendPending);
+      choose.addEventListener('click', function () {
+        if (choose.disabled) return;
+        var intent = window.BPPPointerFocus && BPPPointerFocus.capture();
+        pickerRequests.set(chooseInput, { generation: generation, intent: intent || null });
+        if (window.BPPPointerFocus && BPPPointerFocus.openFile) BPPPointerFocus.openFile(chooseInput, choose);
+        else chooseInput.click();
+      });
+      retry.addEventListener('click', function () {
+        recordIssue('photo_retry');
+        sendPending();
+      });
+      function recordIssue(reason) {
+        try { if (typeof WALK.ph === 'function') WALK.ph('walk_v2_funnel_friction', { reason: reason }); } catch (_) {}
+      }
       remove.addEventListener('click', removePhoto);
       extend.addEventListener('click', function () { if (!extend.disabled) extendTime(); });
       document.addEventListener('visibilitychange', syncVisibleTime);
